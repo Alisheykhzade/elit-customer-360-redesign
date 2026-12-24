@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Estedad";
+  src: url("./assets/fonts/Estedad-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Estedad", "Vazirmatn", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Exact Elit CRM Design Tokens */
+  --color-elit-bg: #FBFBFE;
+  --color-elit-sidebar: #F6F7FB;
+  --color-elit-surface: #FFFFFF;
+  --color-elit-surface-muted: #F8F9FC;
+  --color-elit-primary: #2447D8;
+  --color-elit-primary-hover: #1C39B5;
+  --color-elit-primary-soft: #EEF2FF;
+  --color-elit-primary-tint: #DFE7FF;
+
+  --color-elit-ink: #142033;
+  --color-elit-ink-secondary: #475467;
+  --color-elit-ink-muted: #667085;
+  --color-elit-border: #E5E7EB;
+  --color-elit-border-subtle: #F0F1F5;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-feature-settings: "ss01" on, "tnum" on;
+    scroll-padding-block-start: 72px;
+  }
+
+  body {
+    background-color: var(--color-elit-bg);
+    color: var(--color-elit-ink);
+    overflow-x: hidden;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D5D9E5;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B4BCCF;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
