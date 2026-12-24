@@ -1,4 +1,13 @@
-import type { CustomerRecord, PipelineStage } from '../types/crm';
+import type { CustomerRecord, PipelineStage, TaskStatusOption } from '../types/crm';
+
+export const TASK_STATUSES: TaskStatusOption[] = [
+  { id: 'pending', label: 'در انتظار بررسی', tone: 'neutral' },
+  { id: 'in_progress', label: 'در حال پیگیری', tone: 'primary' },
+  { id: 'waiting_customer', label: 'منتظر پاسخ مشتری', tone: 'warning' },
+  { id: 'escalated_tech', label: 'ارجاع به تیم فنی', tone: 'warning' },
+  { id: 'done', label: 'انجام‌شده', tone: 'success', isClosed: true },
+  { id: 'cancelled', label: 'لغوشده', tone: 'danger', isClosed: true },
+];
 
 export const PIPELINE_STAGES: PipelineStage[] = [
   {
@@ -205,7 +214,9 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
         title: 'بررسی نبود گزینه اتصال فاکتور در بخش افراد فاکتور',
         body: 'مشتری گزارش داد در بخش افراد فاکتور، گزینه‌ای که پیش‌تر برای اتصال/فراخوانی فاکتور وجود داشت دیگر نمایش داده نمی‌شود. قرار شد این مورد بررسی شود.',
         actor: 'mona mahmudi',
-        taskDone: false,
+        taskStatusId: 'escalated_tech',
+        statusLabel: 'ارجاع به تیم فنی',
+        statusTone: 'warning',
         taskPriority: 'high',
         taskDue: 'امروز · ۳۰ آذر',
         taskSource: 'تشخیص اقدام پس از تماس (AI)',
@@ -522,7 +533,9 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
         title: 'بررسی نبود گزینه اتصال فاکتور در بخش افراد فاکتور',
         body: 'گزارش‌شده توسط خانم موقر در تماس پشتیبانی.',
         actor: 'mona mahmudi',
-        taskDone: false,
+        taskStatusId: 'escalated_tech',
+        statusLabel: 'ارجاع به تیم فنی',
+        statusTone: 'warning',
         taskPriority: 'high',
         taskDue: 'امروز · ۳۰ آذر',
         relatedBadge: 'خانم موقر',

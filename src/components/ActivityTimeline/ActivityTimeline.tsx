@@ -4,7 +4,7 @@ import {
   PhoneOutgoing,
   PhoneMissed,
   StickyNote,
-  CheckSquare,
+  ClipboardList,
   MessageSquare,
   ReceiptText,
   Headphones,
@@ -12,15 +12,14 @@ import {
   Sparkles,
   ChevronDown,
   ChevronUp,
-  Check,
   Columns2,
   TableProperties,
   CalendarClock,
 } from 'lucide-react';
 import type { ActivityItem, ActivityType } from '../../types/crm';
+import { TASK_STATUSES } from '../../data/mockCustomers';
 import {
   ElitBadge,
-  ElitButton,
   ElitFilterPills,
   ElitSearchInput,
   type ElitBadgeTone,
@@ -43,7 +42,7 @@ interface ActivityTimelineProps {
   activities: ActivityItem[];
   activeFilter: TimelineFilter;
   onFilterChange: (filter: TimelineFilter) => void;
-  onToggleTask: (activityId: string) => void;
+  onChangeTaskStatus: (activityId: string, statusId: string) => void;
 }
 
 const FILTER_DEFS: Array<{ id: TimelineFilter; label: string }> = [
@@ -118,7 +117,7 @@ function getTypeMeta(item: ActivityItem): TypeMeta {
       tone: 'amber',
       iconColor: 'text-amber-600',
       dotColor: 'bg-amber-500',
-      Icon: CheckSquare,
+      Icon: ClipboardList,
     };
   }
   if (item.type === 'sms') {
@@ -172,10 +171,6 @@ function getKeyOutcomeChip(item: ActivityItem): { text: string; cls: string } | 
   if (item.callDuration) {
     return { text: `مدت ${item.callDuration}`, cls: 'text-[#4B5563] tabular-nums' };
   }
-  if (item.type === 'task') {
-    if (item.taskDone) return { text: 'انجام‌شده', cls: 'text-emerald-700 font-medium' };
-    if (item.taskDue) return { text: `سررسید ${item.taskDue}`, cls: 'text-amber-700 font-medium' };
-  }
   if (item.statusLabel) {
     const color =
       item.statusTone === 'success'
@@ -184,8 +179,13 @@ function getKeyOutcomeChip(item: ActivityItem): { text: string; cls: string } | 
           ? 'text-amber-700'
           : item.statusTone === 'danger'
             ? 'text-rose-700'
-            : 'text-[#4B5563]';
+            : item.statusTone === 'primary'
+              ? 'text-[#2447D8]'
+              : 'text-[#4B5563]';
     return { text: item.statusLabel, cls: `${color} font-medium` };
+  }
+  if (item.type === 'task' && item.taskDue) {
+    return { text: `سررسید ${item.taskDue}`, cls: 'text-amber-700 font-medium' };
   }
   if (item.type === 'call_cluster' && item.clusterItems) {
     return {
@@ -200,7 +200,7 @@ export function ActivityTimeline({
   activities,
   activeFilter,
   onFilterChange,
-  onToggleTask,
+  onChangeTaskStatus,
 }: ActivityTimelineProps) {
   const [viewMode, setViewMode] = useState<TimelineViewMode>('split');
   const [searchQuery, setSearchQuery] = useState('');
@@ -374,13 +374,7 @@ export function ActivityTimeline({
                     </div>
 
                     {/* Line 2: Title */}
-                    <div
-                      className={`mt-1.5 text-[13.5px] font-semibold leading-5 line-clamp-1 ${
-                        item.type === 'task' && item.taskDone
-                          ? 'line-through text-[#6E7480]'
-                          : 'text-[#142033]'
-                      }`}
-                    >
+                    <div className="mt-1.5 text-[13.5px] font-semibold leading-5 line-clamp-1 text-[#142033]">
                       {item.title}
                     </div>
 
@@ -464,40 +458,33 @@ export function ActivityTimeline({
                             </span>
                           </ElitBadge>
 
-                          {selectedItem.statusLabel && (
+                          {selectedItem.statusLabel && selectedItem.type !== 'task' && (
                             <ElitBadge tone={mapStatusTone(selectedItem.statusTone)} dot>
                               {selectedItem.statusLabel}
-                            </ElitBadge>
-                          )}
-
-                          {selectedItem.type === 'task' && (
-                            <ElitBadge tone={selectedItem.taskDone ? 'emerald' : 'amber'} dot>
-                              {selectedItem.taskDone ? 'انجام‌شده' : 'در حال پیگیری'}
                             </ElitBadge>
                           )}
                         </div>
 
                         {selectedItem.type === 'task' && (
-                          <ElitButton
-                            variant={selectedItem.taskDone ? 'outline' : 'soft'}
-                            size="sm"
-                            onClick={() => onToggleTask(selectedItem.id)}
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>
-                              {selectedItem.taskDone ? 'بازگشایی کار' : 'تکمیل کار'}
-                            </span>
-                          </ElitButton>
+                          <label className="inline-flex items-center gap-2 text-[12px] text-[#6E7480]">
+                            <span>وضعیت:</span>
+                            <select
+                              value={selectedItem.taskStatusId ?? TASK_STATUSES[0].id}
+                              onChange={(e) => onChangeTaskStatus(selectedItem.id, e.target.value)}
+                              aria-label="وضعیت کار"
+                              className="h-[32px] px-2.5 rounded-[8px] bg-[#FBFBFE] border border-[#E5E5E5] text-[12.5px] font-medium text-[#142033] hover:bg-white focus:bg-white focus:border-[#2447D8] focus:outline-none transition-colors cursor-pointer"
+                            >
+                              {TASK_STATUSES.map((st) => (
+                                <option key={st.id} value={st.id}>
+                                  {st.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
                         )}
                       </div>
 
-                      <h3
-                        className={`text-[16px] font-semibold leading-7 ${
-                          selectedItem.type === 'task' && selectedItem.taskDone
-                            ? 'line-through text-[#6E7480]'
-                            : 'text-[#142033]'
-                        }`}
-                      >
+                      <h3 className="text-[16px] font-semibold leading-7 text-[#142033]">
                         {selectedItem.title}
                       </h3>
                     </div>
@@ -640,35 +627,11 @@ export function ActivityTimeline({
 
                     {/* Col 2: Icon + Title + 1-line preview */}
                     <div className="min-w-0 flex items-start gap-2.5">
-                      {item.type === 'task' ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleTask(item.id);
-                          }}
-                          aria-label="تغییر وضعیت کار"
-                          className={`mt-0.5 w-[17px] h-[17px] rounded-[4px] border flex items-center justify-center shrink-0 transition-colors ${
-                            item.taskDone
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'border-[#C5CBD9] hover:border-[#2447D8] bg-white'
-                          }`}
-                        >
-                          {item.taskDone && <Check className="w-3 h-3 stroke-[3]" />}
-                        </button>
-                      ) : (
-                        <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${meta.iconColor}`} />
-                      )}
+                      <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${meta.iconColor}`} />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`text-[13.5px] font-semibold truncate ${
-                              item.type === 'task' && item.taskDone
-                                ? 'line-through text-[#6E7480]'
-                                : 'text-[#142033]'
-                            }`}
-                          >
+                          <span className="text-[13.5px] font-semibold truncate text-[#142033]">
                             {item.title}
                           </span>
                           {item.aiCallSummary && (
@@ -766,6 +729,23 @@ export function ActivityTimeline({
                             </strong>
                           </span>
                         )}
+                        {item.type === 'task' && (
+                          <label className="inline-flex items-center gap-1.5">
+                            <span>وضعیت کار:</span>
+                            <select
+                              value={item.taskStatusId ?? TASK_STATUSES[0].id}
+                              onChange={(e) => onChangeTaskStatus(item.id, e.target.value)}
+                              aria-label="وضعیت کار"
+                              className="h-[28px] px-2 rounded-[6px] bg-white border border-[#E5E5E5] text-[12px] font-medium text-[#142033] focus:border-[#2447D8] focus:outline-none cursor-pointer"
+                            >
+                              {TASK_STATUSES.map((st) => (
+                                <option key={st.id} value={st.id}>
+                                  {st.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
                       </div>
 
                       {item.body && (
@@ -841,28 +821,7 @@ export function ActivityTimeline({
                 {/* Left Clean Content Column */}
                 <div className="flex-1 min-w-0 px-5 py-3.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    {item.type === 'task' && (
-                      <button
-                        type="button"
-                        onClick={() => onToggleTask(item.id)}
-                        aria-label="تغییر وضعیت کار"
-                        className={`w-[17px] h-[17px] rounded-[4px] border flex items-center justify-center shrink-0 transition-colors ${
-                          item.taskDone
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'border-[#C5CBD9] hover:border-[#2447D8] bg-white'
-                        }`}
-                      >
-                        {item.taskDone && <Check className="w-3 h-3 stroke-[3]" />}
-                      </button>
-                    )}
-
-                    <h4
-                      className={`text-[14px] font-semibold leading-6 ${
-                        item.type === 'task' && item.taskDone
-                          ? 'line-through text-[#6E7480]'
-                          : 'text-[#142033]'
-                      }`}
-                    >
+                    <h4 className="text-[14px] font-semibold leading-6 text-[#142033]">
                       {item.title}
                     </h4>
 
@@ -878,10 +837,25 @@ export function ActivityTimeline({
                       </span>
                     )}
 
-                    {item.statusLabel && (
+                    {item.statusLabel && item.type !== 'task' && (
                       <ElitBadge tone={mapStatusTone(item.statusTone)}>
                         {item.statusLabel}
                       </ElitBadge>
+                    )}
+
+                    {item.type === 'task' && (
+                      <select
+                        value={item.taskStatusId ?? TASK_STATUSES[0].id}
+                        onChange={(e) => onChangeTaskStatus(item.id, e.target.value)}
+                        aria-label="تغییر وضعیت کار"
+                        className="h-[28px] px-2.5 rounded-full bg-amber-50/70 border border-amber-200 text-[12px] font-medium text-amber-900 hover:bg-amber-50 focus:border-[#2447D8] focus:outline-none cursor-pointer"
+                      >
+                        {TASK_STATUSES.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.label}
+                          </option>
+                        ))}
+                      </select>
                     )}
                   </div>
 

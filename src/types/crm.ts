@@ -19,6 +19,13 @@ export interface PipelineStage {
   probability: number;
 }
 
+export interface TaskStatusOption {
+  id: string;
+  label: string;
+  tone: 'success' | 'warning' | 'danger' | 'neutral' | 'primary';
+  isClosed?: boolean;
+}
+
 export interface Deal {
   id: string;
   title: string;
@@ -47,8 +54,8 @@ export interface ActivityItem {
   phoneNumber?: string;
   aiCallSummary?: string;
   clusterItems?: Array<{ time: string; outcome: string; phone: string }>;
-  // Task specifics
-  taskDone?: boolean;
+  // Task specifics (custom admin-defined statuses)
+  taskStatusId?: string;
   taskPriority?: 'high' | 'medium' | 'low';
   taskDue?: string;
   taskSource?: string;

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { CustomerRecord } from '../../types/crm';
 import type { WorkspaceTab } from '../CustomerHeader/CustomerHeader';
-import { OWNERS, PIPELINE_STAGES } from '../../data/mockCustomers';
+import { OWNERS, PIPELINE_STAGES, TASK_STATUSES } from '../../data/mockCustomers';
 import { formatRial, formatToman, getInitials, toPersianDigits } from '../../utils/format';
 
 interface ProfileSidebarProps {
@@ -56,7 +56,10 @@ export function ProfileSidebar({
     .filter((i) => i.status === 'paid')
     .reduce((sum, i) => sum + i.amount, 0);
   const openTicketsCount = customer.tickets.filter((t) => t.status !== 'resolved').length;
-  const openTasksCount = customer.activities.filter((a) => a.type === 'task' && !a.taskDone).length;
+  const closedTaskStatusIds = new Set(TASK_STATUSES.filter((s) => s.isClosed).map((s) => s.id));
+  const openTasksCount = customer.activities.filter(
+    (a) => a.type === 'task' && (!a.taskStatusId || !closedTaskStatusIds.has(a.taskStatusId))
+  ).length;
 
   const commitEdit = () => {
     if (editingKey && draftVal.trim()) {

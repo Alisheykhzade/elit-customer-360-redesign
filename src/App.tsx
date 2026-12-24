@@ -15,7 +15,7 @@ import { DealsPipeline } from './components/DealsPipeline/DealsPipeline';
 import { InvoicesTab, TicketsTab, FilesTab } from './components/TabViews/SecondaryTabs';
 import { InvoiceCreateView } from './components/Invoices/InvoiceCreateView';
 import { CreationModals, type ModalType } from './components/Modals/CreationModals';
-import { INITIAL_CUSTOMERS, PIPELINE_STAGES } from './data/mockCustomers';
+import { INITIAL_CUSTOMERS, PIPELINE_STAGES, TASK_STATUSES } from './data/mockCustomers';
 import type {
   AIInsight,
   ActivityItem,
@@ -183,18 +183,33 @@ export function App() {
     showToast(toastMsg);
   };
 
-  const handleToggleTask = (activityId: string) => {
+  const handleChangeTaskStatus = (activityId: string, statusId: string) => {
     const target = customer.activities.find((a) => a.id === activityId);
-    const nextDone = target ? !target.taskDone : true;
+    const nextStatus = TASK_STATUSES.find((s) => s.id === statusId);
+    if (!target || !nextStatus || target.taskStatusId === statusId) return;
+
+    const sysEvent = makeSystemEvent(
+      `وضعیت کار «${target.title}» تغییر کرد`,
+      `وضعیت جدید: ${nextStatus.label}`
+    );
+
     updateCurrentCustomer((prev) => ({
       ...prev,
-      activities: prev.activities.map((a) =>
-        a.id === activityId ? { ...a, taskDone: nextDone } : a
-      ),
+      activities: [
+        sysEvent,
+        ...prev.activities.map((a) =>
+          a.id === activityId
+            ? {
+                ...a,
+                taskStatusId: nextStatus.id,
+                statusLabel: nextStatus.label,
+                statusTone: nextStatus.tone,
+              }
+            : a
+        ),
+      ],
     }));
-    if (target) {
-      showToast(nextDone ? `کار «${target.title}» انجام شد` : `کار «${target.title}» بازگشایی شد`);
-    }
+    showToast(`وضعیت کار به «${nextStatus.label}» تغییر کرد`);
   };
 
   // Deals lifecycle (also logged as system activities!)
@@ -530,7 +545,7 @@ export function App() {
                         activities={customer.activities}
                         activeFilter={timelineFilter}
                         onFilterChange={setTimelineFilter}
-                        onToggleTask={handleToggleTask}
+                        onChangeTaskStatus={handleChangeTaskStatus}
                       />
                     </>
                   )}
