@@ -110,15 +110,6 @@ export function App() {
     if (match) handleSwitchCustomer(match.id);
   };
 
-  const handleFocusTasks = () => {
-    setCreatingInvoice(false);
-    setActiveTab('overview');
-    setTimelineFilter('task');
-    setTimeout(() => {
-      document.getElementById('activity-timeline')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-  };
-
   const handleStartCall = () => {
     setIsCallActive(true);
     setCallSeconds(0);
@@ -519,7 +510,6 @@ export function App() {
                 customer={customer}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
-                onSwitchCustomer={handleSwitchCustomer}
                 isCallActive={isCallActive}
                 callSeconds={callSeconds}
                 onStartCall={handleStartCall}
@@ -527,11 +517,10 @@ export function App() {
                 onOpenModal={(m) => openModal(m)}
                 onOpenInvoiceCreate={() => setCreatingInvoice(true)}
                 onConference={() => showToast('لینک اتاق کنفرانس ایجاد شد')}
-                onShowToast={showToast}
               />
 
-              <div className="flex-1 px-6 lg:px-8 py-6">
-                <div className="w-full space-y-6">
+              <div className="flex-1 px-6 lg:px-8 py-5">
+                <div className="w-full space-y-4">
                   {activeTab === 'overview' && (
                     <>
                       <AiInsightBanner
@@ -594,8 +583,6 @@ export function App() {
               onAddTag={handleAddTag}
               onRemoveTag={handleRemoveTag}
               onSwitchCustomer={handleSwitchCustomer}
-              onNavigateTab={setActiveTab}
-              onFocusTasks={handleFocusTasks}
               onOpenEditModal={() => openModal('editCustomer')}
               onShowToast={showToast}
             />

@@ -37,34 +37,31 @@ export function AiInsightBanner({
     );
   }
 
-  /* Authentic Elit "Not Yet Generated" State: Clear message + "تولید تحلیل" button */
+  /* Quiet Single-Line "Not Yet Generated" Strip */
   if (!insight) {
     return (
       <section
         aria-label="تحلیل هوشمند مشتری"
-        className="rounded-[10px] border border-dashed border-[#D5D9E5] bg-[#FAFBFD] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="rounded-[10px] border border-dashed border-[#D5D9E5] bg-[#FAFBFD] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
       >
-        <div className="flex items-start gap-3 min-w-0">
-          <span className="w-9 h-9 rounded-[9px] bg-[#F0F3FF] text-[#2447D8] flex items-center justify-center shrink-0 mt-0.5">
-            <Sparkles className="w-4 h-4" />
-          </span>
-          <div className="min-w-0 space-y-0.5">
-            <h3 className="text-[14.5px] font-semibold text-[#142033]">تحلیل هوشمند مشتری</h3>
-            <p className="text-[13.5px] text-[#4B5563] leading-relaxed">
-              برای مرور آخرین اتفاق مهم، نیازها، تعهدات باز، ریسک‌ها و بهترین اقدام بعدی، تحلیل هوشمند را تولید کنید.
-            </p>
-          </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Sparkles className="w-4 h-4 text-[#2447D8] shrink-0" />
+          <p className="text-[13px] text-[#4B5563]">
+            <strong className="font-semibold text-[#142033] me-1.5">تحلیل هوشمند:</strong>
+            هنوز برای این پرونده تولید نشده است.
+          </p>
         </div>
 
         <ElitButton
           variant="outline"
+          size="sm"
           onClick={() => {
             setExpanded(true);
             onGenerate();
           }}
           className="text-[#2447D8] border-[#D5DFFF] hover:bg-[#F0F3FF] shrink-0"
         >
-          <Sparkles className="w-4 h-4" />
+          <Sparkles className="w-3.5 h-3.5" />
           <span>تولید تحلیل</span>
         </ElitButton>
       </section>
