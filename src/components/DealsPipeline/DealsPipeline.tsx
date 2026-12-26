@@ -1,4 +1,4 @@
-import { Plus, Check, Trophy, XCircle, RotateCcw, Calendar, User } from 'lucide-react';
+import { Check, Trophy, XCircle, RotateCcw, Calendar, User } from 'lucide-react';
 import type { Deal } from '../../types/crm';
 import { PIPELINE_STAGES } from '../../data/mockCustomers';
 import { ElitBadge, ElitButton, ElitCard } from '../ui/ElitPrimitives';
@@ -8,43 +8,30 @@ interface DealsPipelineProps {
   deals: Deal[];
   onMoveStage: (dealId: string, stageId: string) => void;
   onChangeStatus: (dealId: string, status: Deal['status']) => void;
-  onOpenCreateDeal: () => void;
 }
 
 export function DealsPipeline({
   deals,
   onMoveStage,
   onChangeStatus,
-  onOpenCreateDeal,
 }: DealsPipelineProps) {
   const openDeals = deals.filter((d) => d.status === 'open');
   const totalOpenAmount = openDeals.reduce((sum, d) => sum + d.amount, 0);
 
   return (
     <section aria-label="فرصت‌ها و مسیر فروش" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-[17px] font-semibold text-[#142033]">فرصت‌ها و مسیر فروش</h3>
-          <p className="text-[13.5px] text-[#6E7480] mt-0.5 tabular-nums">
-            {openDeals.length > 0
-              ? `${toPersianDigits(openDeals.length)} فرصت باز · مجموع ${formatToman(totalOpenAmount)}`
-              : 'فرصت فروش فعالی ثبت نشده است'}
-          </p>
-        </div>
-
-        <ElitButton variant="primary" onClick={onOpenCreateDeal}>
-          <Plus className="w-4 h-4" />
-          <span>ایجاد فرصت فروش</span>
-        </ElitButton>
+      <div>
+        <h3 className="text-[17px] font-semibold text-[#142033]">فرصت‌ها و مسیر فروش</h3>
+        <p className="text-[13.5px] text-[#6E7480] mt-0.5 tabular-nums">
+          {openDeals.length > 0
+            ? `${toPersianDigits(openDeals.length)} فرصت باز · مجموع ${formatToman(totalOpenAmount)}`
+            : 'فرصت فروش فعالی ثبت نشده است'}
+        </p>
       </div>
 
       {deals.length === 0 ? (
-        <ElitCard className="py-14 border-dashed text-center space-y-3">
+        <ElitCard className="py-14 border-dashed text-center">
           <p className="text-[14px] font-medium text-[#4B5563]">این مشتری فرصت فروشی ندارد.</p>
-          <ElitButton variant="soft" onClick={onOpenCreateDeal}>
-            <Plus className="w-4 h-4" />
-            <span>ایجاد فرصت فروش</span>
-          </ElitButton>
         </ElitCard>
       ) : (
         <div className="space-y-4">

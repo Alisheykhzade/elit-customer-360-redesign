@@ -377,7 +377,28 @@ export function App() {
   };
 
   // Attachments (add + delete with system log)
-  const handleAddAttachment = (att: AttachmentItem) => {
+  const handleAddAttachment = (file: File) => {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const type: AttachmentItem['type'] = ['png', 'jpg', 'jpeg', 'webp'].includes(ext)
+      ? 'image'
+      : ext === 'pdf'
+        ? 'pdf'
+        : 'doc';
+    const kb = Math.max(12, Math.round(file.size / 1024));
+    const objectUrl = URL.createObjectURL(file);
+
+    const att: AttachmentItem = {
+      id: `att-${Date.now()}`,
+      name: file.name,
+      size:
+        kb >= 1024
+          ? `${toPersianDigits((kb / 1024).toFixed(1))} مگابایت`
+          : `${toPersianDigits(kb)} کیلوبایت`,
+      type,
+      uploadedAt: 'هم‌اکنون',
+      uploadedBy: 'علی شیخ‌زاده',
+      previewUrl: objectUrl,
+    };
     const sysEvent = makeSystemEvent(`فایل «${att.name}» به پرونده پیوست شد`);
     updateCurrentCustomer((prev) => ({
       ...prev,
@@ -521,6 +542,7 @@ export function App() {
                 onEndCall={handleEndCall}
                 onOpenModal={(m) => openModal(m)}
                 onOpenInvoiceCreate={() => setCreatingInvoice(true)}
+                onAddAttachment={handleAddAttachment}
                 onConference={() => showToast('لینک اتاق کنفرانس ایجاد شد')}
                 onShowToast={showToast}
               />
@@ -550,14 +572,12 @@ export function App() {
                       deals={customer.deals}
                       onMoveStage={handleMoveDealStage}
                       onChangeStatus={handleChangeDealStatus}
-                      onOpenCreateDeal={() => openModal('deal')}
                     />
                   )}
 
                   {activeTab === 'invoices' && (
                     <InvoicesTab
                       invoices={customer.invoices}
-                      onOpenCreateInvoice={() => setCreatingInvoice(true)}
                       onChangeInvoiceStatus={handleChangeInvoiceStatus}
                     />
                   )}
@@ -565,7 +585,6 @@ export function App() {
                   {activeTab === 'tickets' && (
                     <TicketsTab
                       tickets={customer.tickets}
-                      onOpenCreateTicket={() => openModal('ticket')}
                       onChangeTicketStatus={handleChangeTicketStatus}
                     />
                   )}
@@ -573,7 +592,6 @@ export function App() {
                   {activeTab === 'files' && (
                     <FilesTab
                       attachments={customer.attachments}
-                      onAddAttachment={handleAddAttachment}
                       onDeleteAttachment={handleDeleteAttachment}
                       onShowToast={showToast}
                     />

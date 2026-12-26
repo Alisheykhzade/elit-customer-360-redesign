@@ -1,26 +1,21 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import {
   Phone,
   PhoneOff,
   MessageSquare,
   Plus,
   Video,
-  FilePlus2,
-  Target,
-  Headphones,
   Building2,
   ArrowUpLeft,
-  Pencil,
   Copy,
   Check,
   StickyNote,
   ClipboardList,
-  ChevronDown,
   Paperclip,
 } from 'lucide-react';
 import type { CustomerRecord } from '../../types/crm';
 import type { ModalType } from '../Modals/CreationModals';
-import { ElitTabs } from '../ui/ElitPrimitives';
+import { ElitButton, ElitTabs } from '../ui/ElitPrimitives';
 import { getInitials, toPersianDigits } from '../../utils/format';
 
 export type WorkspaceTab = 'overview' | 'deals' | 'invoices' | 'tickets' | 'files';
@@ -36,6 +31,7 @@ interface CustomerHeaderProps {
   onEndCall: () => void;
   onOpenModal: (modal: ModalType) => void;
   onOpenInvoiceCreate: () => void;
+  onAddAttachment: (file: File) => void;
   onConference: () => void;
   onShowToast: (msg: string) => void;
 }
@@ -57,29 +53,14 @@ export function CustomerHeader({
   onEndCall,
   onOpenModal,
   onOpenInvoiceCreate,
+  onAddAttachment,
   onConference,
   onShowToast,
 }: CustomerHeaderProps) {
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState(false);
-  const commandRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleOutside(e: MouseEvent) {
-      if (commandRef.current && !commandRef.current.contains(e.target as Node)) {
-        setCommandOpen(false);
-      }
-    }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setCommandOpen(false);
-    }
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, []);
+  const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const openDealsCount = customer.deals.filter((d) => d.status === 'open').length;
   const openTicketsCount = customer.tickets.filter((t) => t.status !== 'resolved').length;
@@ -92,11 +73,25 @@ export function CustomerHeader({
     { id: 'files', label: 'پیوست‌ها', count: customer.attachments.length },
   ];
 
-  const handleCopyPhone = () => {
-    navigator.clipboard?.writeText(customer.phone).catch(() => {});
-    setCopiedPhone(true);
-    onShowToast(`شماره ${customer.phone} کپی شد`);
-    setTimeout(() => setCopiedPhone(false), 1600);
+  const phoneNumber = customer.phone
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[\s()-]/g, '');
+  const displayPhone = toPersianDigits(
+    /^09\d{9}$/.test(phoneNumber)
+      ? phoneNumber.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3')
+      : customer.phone
+  );
+  const copiedPhone = copiedNumber === phoneNumber;
+
+  const handleCopyPhone = async () => {
+    try {
+      await navigator.clipboard.writeText(phoneNumber);
+      setCopiedNumber(phoneNumber);
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopiedNumber(null), 1600);
+    } catch {
+      onShowToast('کپی انجام نشد. شماره را انتخاب و کپی کنید.');
+    }
   };
 
   const statusDotColor =
@@ -106,81 +101,64 @@ export function CustomerHeader({
         ? 'bg-amber-500'
         : 'bg-[#2447D8]';
 
-  const renderContextualTabAction = () => {
-    if (activeTab === 'overview') {
-      return (
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onOpenModal('note')}
-            className="h-[32px] px-2.5 rounded-[8px] text-[12.5px] font-medium text-[#4B5563] hover:text-[#2447D8] hover:bg-[#F0F3FF] inline-flex items-center gap-1.5 transition-colors"
-          >
-            <StickyNote className="w-3.5 h-3.5" />
-            <span>یادداشت</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenModal('task')}
-            className="h-[32px] px-2.5 rounded-[8px] text-[12.5px] font-medium text-[#4B5563] hover:text-[#2447D8] hover:bg-[#F0F3FF] inline-flex items-center gap-1.5 transition-colors"
-          >
-            <ClipboardList className="w-3.5 h-3.5" />
-            <span>ثبت کار</span>
-          </button>
-        </div>
-      );
-    }
-    if (activeTab === 'deals') {
-      return (
-        <button
-          type="button"
-          onClick={() => onOpenModal('deal')}
-          className="h-[32px] px-3 rounded-[8px] text-[12.5px] font-medium text-[#2447D8] bg-[#F0F3FF] hover:bg-[#E4E8FF] inline-flex items-center gap-1.5 transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>فرصت فروش جدید</span>
-        </button>
-      );
-    }
-    if (activeTab === 'invoices') {
-      return (
-        <button
-          type="button"
-          onClick={onOpenInvoiceCreate}
-          className="h-[32px] px-3 rounded-[8px] text-[12.5px] font-medium text-[#2447D8] bg-[#F0F3FF] hover:bg-[#E4E8FF] inline-flex items-center gap-1.5 transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>صدور فاکتور</span>
-        </button>
-      );
-    }
-    if (activeTab === 'tickets') {
-      return (
-        <button
-          type="button"
-          onClick={() => onOpenModal('ticket')}
-          className="h-[32px] px-3 rounded-[8px] text-[12.5px] font-medium text-[#2447D8] bg-[#F0F3FF] hover:bg-[#E4E8FF] inline-flex items-center gap-1.5 transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>تیکت جدید</span>
-        </button>
-      );
-    }
-    return (
-      <button
-        type="button"
-        onClick={() => onShowToast('برای آپلود فایل از دکمهٔ داخل تب پیوست‌ها استفاده کنید')}
-        className="h-[32px] px-3 rounded-[8px] text-[12.5px] font-medium text-[#4B5563] hover:text-[#2447D8] hover:bg-[#F0F3FF] inline-flex items-center gap-1.5 transition-colors"
-      >
-        <Paperclip className="w-3.5 h-3.5" />
-        <span>پیوست‌ها</span>
-      </button>
-    );
+  const tabActions = {
+    overview: (
+      <>
+        <ElitButton variant="ghost" size="sm" onClick={() => onOpenModal('note')}>
+          <StickyNote className="size-4" />
+          یادداشت
+        </ElitButton>
+        <ElitButton variant="ghost" size="sm" onClick={() => onOpenModal('task')}>
+          <ClipboardList className="size-4" />
+          کار جدید
+        </ElitButton>
+        <ElitButton variant="ghost" size="sm" onClick={onConference}>
+          <Video className="size-4" />
+          کنفرانس
+        </ElitButton>
+      </>
+    ),
+    deals: (
+      <ElitButton variant="soft" size="sm" onClick={() => onOpenModal('deal')}>
+        <Plus className="size-4" />
+        فرصت فروش جدید
+      </ElitButton>
+    ),
+    invoices: (
+      <ElitButton variant="soft" size="sm" onClick={onOpenInvoiceCreate}>
+        <Plus className="size-4" />
+        صدور فاکتور
+      </ElitButton>
+    ),
+    tickets: (
+      <ElitButton variant="soft" size="sm" onClick={() => onOpenModal('ticket')}>
+        <Plus className="size-4" />
+        تیکت جدید
+      </ElitButton>
+    ),
+    files: (
+      <>
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) onAddAttachment(file);
+            event.currentTarget.value = '';
+          }}
+        />
+        <ElitButton variant="soft" size="sm" onClick={() => fileInput.current?.click()}>
+          <Paperclip className="size-4" />
+          افزودن فایل
+        </ElitButton>
+      </>
+    ),
   };
 
   return (
-    <header className="bg-white border-b border-[#E5E5E5] px-6 lg:px-8 pt-5 pb-4 space-y-4">
-      {/* Row 1: Editorial Customer Signature (Right) + Unified Action-Phone Capsule & Command Create (Left) */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+    <header className="@container bg-white border-b border-[#E5E5E5] px-6 lg:px-8 pt-5 pb-4 space-y-4">
+      <div className="flex flex-col @min-[610px]:flex-row @min-[610px]:items-center justify-between gap-4">
         {/* Right: Minimal Typographic Identity Signature */}
         <div className="flex items-center gap-3.5 min-w-0">
           {/* Monogram with integrated live status indicator dot */}
@@ -247,9 +225,7 @@ export function CustomerHeader({
           </div>
         </div>
 
-        {/* Left: Only TWO Iconic Controls — Unified Phone Capsule + Quick Command Create */}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {/* 1. UNIFIED ACTION-PHONE CAPSULE (The phone number IS the interactive dial/copy/SMS dock!) */}
+        <div className="flex items-center shrink-0">
           {isCallActive ? (
             <div
               role="status"
@@ -265,18 +241,10 @@ export function CustomerHeader({
                 <span className="text-[13px] font-semibold tabular-nums" dir="ltr">
                   {formatTimer(callSeconds)}
                 </span>
-                <span className="text-[12.5px] text-emerald-700 tabular-nums hidden sm:inline" dir="ltr">
-                  {customer.phone}
+                <span className="text-[13px] text-emerald-700 tabular-nums whitespace-nowrap @max-[315px]:hidden" dir="ltr">
+                  {displayPhone}
                 </span>
               </div>
-
-              <button
-                type="button"
-                onClick={() => onOpenModal('note')}
-                className="h-[28px] px-2.5 rounded-[7px] bg-white/90 hover:bg-white text-[12px] font-medium text-emerald-800 border border-emerald-200/80 transition-colors"
-              >
-                یادداشت
-              </button>
 
               <button
                 type="button"
@@ -291,196 +259,81 @@ export function CustomerHeader({
             <div
               role="group"
               aria-label="ارتباط تلفنی و پیامکی"
-              className="h-[40px] rounded-[10px] border border-[#D5DFFF] bg-white p-[3px] flex items-center shadow-[0_1px_2px_rgba(36,71,216,0.06)]"
+              className="flex items-center gap-1"
             >
-              {/* Dial Surface: Click the phone number itself to call! */}
-              <button
-                type="button"
+              <ElitButton
+                variant="primary"
+                size="sm"
                 onClick={onStartCall}
+                aria-label={`تماس مستقیم با ${customer.name}`}
                 title={`تماس مستقیم با ${customer.name}`}
-                className="h-full px-3 rounded-[7px] bg-[#2447D8] hover:bg-[#1D3BB5] active:scale-[0.99] text-white inline-flex items-center gap-2 transition-colors"
+                className="size-9! p-0! me-[7px]"
               >
-                <Phone className="w-3.5 h-3.5 shrink-0" />
-                <span className="text-[13px] font-medium tracking-[0.02em] tabular-nums" dir="ltr">
-                  {customer.phone}
-                </span>
-              </button>
+                <Phone className="size-[17px]" strokeWidth={1.85} />
+              </ElitButton>
 
-              {/* Integrated Copy Trigger */}
-              <button
-                type="button"
+              <bdi
+                dir="ltr"
+                className="select-text whitespace-nowrap text-[16px] font-[570] tabular-nums [word-spacing:1px] text-[#142033]"
+              >
+                {displayPhone}
+              </bdi>
+
+              <ElitButton
+                variant="ghost"
+                size="sm"
                 onClick={handleCopyPhone}
                 aria-label="کپی شماره تماس"
-                title={copiedPhone ? 'کپی شد' : 'کپی شماره تماس'}
-                className="h-full w-[34px] rounded-[7px] text-[#6E7480] hover:text-[#2447D8] hover:bg-[#F0F3FF] inline-flex items-center justify-center transition-colors ms-0.5"
+                title={copiedPhone ? undefined : 'کپی شماره تماس'}
+                className="relative size-9! p-0! text-[#6E7480]! hover:text-[#2447D8]! hover:bg-[#F0F3FF]!"
               >
                 {copiedPhone ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <>
+                    <Check className="size-4 text-emerald-600" />
+                    <span role="status" className="absolute bottom-full mb-1 rounded-md bg-[#142033] px-2 py-1 text-[13px] text-white">
+                      کپی شد
+                    </span>
+                  </>
                 ) : (
-                  <Copy className="w-3.5 h-3.5" />
+                  <Copy className="size-[15px]" strokeWidth={1.85} />
                 )}
-              </button>
+              </ElitButton>
 
-              <span aria-hidden="true" className="w-px h-4 bg-[#ECEEF4] mx-0.5" />
+              <span aria-hidden="true" className="mx-1.5 h-[18px] w-px bg-[#E5E5E5]" />
 
-              {/* Integrated SMS Trigger */}
-              <button
-                type="button"
+              <ElitButton
+                variant="ghost"
+                size="sm"
                 onClick={() => onOpenModal('sms')}
                 aria-label="ارسال پیامک به این شماره"
                 title="ارسال پیامک"
-                className="h-full px-2.5 rounded-[7px] text-[#4B5563] hover:text-[#2447D8] hover:bg-[#F0F3FF] inline-flex items-center gap-1.5 text-[12.5px] font-medium transition-colors"
+                className="h-9! px-2! text-[13.5px]! text-[#4B5563]! hover:text-[#2447D8]! hover:bg-[#F0F3FF]!"
               >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">پیام</span>
-              </button>
+                <MessageSquare className="size-4" strokeWidth={1.85} />
+                <span className="@max-[315px]:hidden">پیام</span>
+              </ElitButton>
             </div>
           )}
-
-          {/* 2. UNIFIED COMMAND CREATE PALETTE (+ ثبت) */}
-          <div className="relative" ref={commandRef}>
-            <button
-              type="button"
-              onClick={() => setCommandOpen((v) => !v)}
-              aria-expanded={commandOpen}
-              className={`h-[40px] px-3.5 rounded-[10px] border text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors ${
-                commandOpen
-                  ? 'border-[#2447D8] bg-[#F0F3FF] text-[#2447D8]'
-                  : 'border-[#E5E5E5] bg-white hover:bg-[#F5F6F9] text-[#142033]'
-              }`}
-            >
-              <Plus className="w-4 h-4" />
-              <span>ثبت جدید</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-[#6E7480] transition-transform ${
-                  commandOpen ? 'rotate-180 text-[#2447D8]' : ''
-                }`}
-              />
-            </button>
-
-            {commandOpen && (
-              <div className="absolute end-0 top-full mt-2 w-[280px] bg-white border border-[#E5E5E5] rounded-[12px] shadow-[0_14px_36px_rgba(20,32,51,0.12)] p-2 z-40">
-                <div className="px-2.5 py-1.5 text-[11px] font-semibold text-[#6E7480]">
-                  تعامل و پیگیری
-                </div>
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      onOpenModal('note');
-                    }}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-[8px] hover:bg-[#F5F6F9] text-[13px] font-medium text-[#142033] text-start transition-colors"
-                  >
-                    <StickyNote className="w-4 h-4 text-purple-600 shrink-0" />
-                    <span>یادداشت</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      onOpenModal('task');
-                    }}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-[8px] hover:bg-[#F5F6F9] text-[13px] font-medium text-[#142033] text-start transition-colors"
-                  >
-                    <ClipboardList className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>کار جدید</span>
-                  </button>
-                </div>
-
-                <div className="my-1.5 border-t border-[#F0F1F5]" />
-
-                <div className="px-2.5 py-1.5 text-[11px] font-semibold text-[#6E7480]">
-                  فروش و پشتیبانی
-                </div>
-                <div className="space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      onOpenModal('deal');
-                    }}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-[8px] hover:bg-[#F5F6F9] text-[13px] text-[#142033] transition-colors"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Target className="w-4 h-4 text-[#2447D8]" />
-                      <span>فرصت فروش</span>
-                    </span>
-                    <span className="text-[11px] text-[#98A2B3]">پایپ‌لاین</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      onOpenInvoiceCreate();
-                    }}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-[8px] hover:bg-[#F5F6F9] text-[13px] text-[#142033] transition-colors"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <FilePlus2 className="w-4 h-4 text-emerald-600" />
-                      <span>صدور فاکتور</span>
-                    </span>
-                    <span className="text-[11px] text-[#98A2B3]">ریالی</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      onOpenModal('ticket');
-                    }}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-[8px] hover:bg-[#F5F6F9] text-[13px] text-[#142033] transition-colors"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Headphones className="w-4 h-4 text-sky-600" />
-                      <span>ثبت تیکت</span>
-                    </span>
-                    <span className="text-[11px] text-[#98A2B3]">پشتیبانی</span>
-                  </button>
-                </div>
-
-                <div className="my-1.5 border-t border-[#F0F1F5]" />
-
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      onConference();
-                    }}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-[8px] hover:bg-[#F5F6F9] text-[12.5px] text-[#4B5563] transition-colors"
-                  >
-                    <Video className="w-3.5 h-3.5 text-[#6E7480]" />
-                    <span>کنفرانس</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      onOpenModal('editCustomer');
-                    }}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-[8px] hover:bg-[#F5F6F9] text-[12.5px] text-[#4B5563] transition-colors"
-                  >
-                    <Pencil className="w-3.5 h-3.5 text-[#6E7480]" />
-                    <span>ویرایش پرونده</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 
-      {/* Row 2: Integrated Workspace Rail — Authentic ElitTabs + Contextual 1-Click Tab Shortcut */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+      <div className="flex flex-col @min-[640px]:flex-row @min-[640px]:items-center justify-between gap-2 pt-0.5">
         <ElitTabs
           ariaLabel="بخش‌های پرونده مشتری"
           items={tabs}
           value={activeTab}
           onChange={onTabChange}
+          className="min-w-0 @max-[880px]:[&>button]:px-2.5 @max-[750px]:[&>button]:px-1.5
+            @max-[800px]:[&>button]:gap-1 @max-[800px]:[&>button>span+span]:px-0.5"
         />
-
-        <div className="hidden sm:flex items-center shrink-0">
-          {renderContextualTabAction()}
+        <div
+          role="group"
+          aria-label="عملیات تب فعال"
+          className="flex flex-wrap items-center justify-end shrink-0 gap-1
+            @max-[880px]:[&>button]:px-1.5 @max-[800px]:[&>button]:gap-1
+            @min-[640px]:@max-[710px]:[&>button:not(:only-of-type)_svg]:hidden"
+        >
+          {tabActions[activeTab]}
         </div>
       </div>
     </header>

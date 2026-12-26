@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import {
-  Plus,
-  Upload,
   FileText,
   Image as ImageIcon,
   CheckCircle2,
@@ -19,26 +17,18 @@ import { formatRial, toPersianDigits } from '../../utils/format';
 /* 1. Invoices Tab — Amounts in Rials + Status Lifecycle Actions */
 export function InvoicesTab({
   invoices,
-  onOpenCreateInvoice,
   onChangeInvoiceStatus,
 }: {
   invoices: InvoiceItem[];
-  onOpenCreateInvoice: () => void;
   onChangeInvoiceStatus: (invoiceId: string, status: InvoiceItem['status']) => void;
 }) {
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-[17px] font-semibold text-[#142033]">فاکتورها و وضعیت مالی</h3>
-          <p className="text-[13.5px] text-[#6E7480] mt-0.5">
-            {toPersianDigits(invoices.length)} فاکتور ثبت‌شده · مبالغ به ریال
-          </p>
-        </div>
-        <ElitButton variant="primary" onClick={onOpenCreateInvoice}>
-          <Plus className="w-4 h-4" />
-          <span>ایجاد فاکتور</span>
-        </ElitButton>
+      <div>
+        <h3 className="text-[17px] font-semibold text-[#142033]">فاکتورها و وضعیت مالی</h3>
+        <p className="text-[13.5px] text-[#6E7480] mt-0.5">
+          {toPersianDigits(invoices.length)} فاکتور ثبت‌شده · مبالغ به ریال
+        </p>
       </div>
 
       {invoices.length === 0 ? (
@@ -139,26 +129,18 @@ export function InvoicesTab({
 /* 2. Tickets Tab — Open/Close/Reopen Lifecycle Actions */
 export function TicketsTab({
   tickets,
-  onOpenCreateTicket,
   onChangeTicketStatus,
 }: {
   tickets: TicketItem[];
-  onOpenCreateTicket: () => void;
   onChangeTicketStatus: (ticketId: string, status: TicketItem['status']) => void;
 }) {
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-[17px] font-semibold text-[#142033]">تیکت‌های پشتیبانی</h3>
-          <p className="text-[13.5px] text-[#6E7480] mt-0.5">
-            {toPersianDigits(tickets.length)} تیکت در پرونده
-          </p>
-        </div>
-        <ElitButton variant="primary" onClick={onOpenCreateTicket}>
-          <Plus className="w-4 h-4" />
-          <span>تیکت جدید</span>
-        </ElitButton>
+      <div>
+        <h3 className="text-[17px] font-semibold text-[#142033]">تیکت‌های پشتیبانی</h3>
+        <p className="text-[13.5px] text-[#6E7480] mt-0.5">
+          {toPersianDigits(tickets.length)} تیکت در پرونده
+        </p>
       </div>
 
       {tickets.length === 0 ? (
@@ -238,43 +220,14 @@ export function TicketsTab({
 /* 3. Files Tab — Preview Modal, Real Download, and Delete */
 export function FilesTab({
   attachments,
-  onAddAttachment,
   onDeleteAttachment,
   onShowToast,
 }: {
   attachments: AttachmentItem[];
-  onAddAttachment: (att: AttachmentItem) => void;
   onDeleteAttachment: (attachmentId: string) => void;
   onShowToast: (msg: string) => void;
 }) {
   const [previewItem, setPreviewItem] = useState<AttachmentItem | null>(null);
-
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-    const type: AttachmentItem['type'] = ['png', 'jpg', 'jpeg', 'webp'].includes(ext)
-      ? 'image'
-      : ext === 'pdf'
-        ? 'pdf'
-        : 'doc';
-    const kb = Math.max(12, Math.round(file.size / 1024));
-    const objectUrl = URL.createObjectURL(file);
-
-    onAddAttachment({
-      id: `att-${Date.now()}`,
-      name: file.name,
-      size:
-        kb >= 1024
-          ? `${toPersianDigits((kb / 1024).toFixed(1))} مگابایت`
-          : `${toPersianDigits(kb)} کیلوبایت`,
-      type,
-      uploadedAt: 'هم‌اکنون',
-      uploadedBy: 'علی شیخ‌زاده',
-      previewUrl: objectUrl,
-    });
-    e.target.value = '';
-  };
 
   const handleDownload = (att: AttachmentItem) => {
     const a = document.createElement('a');
@@ -294,19 +247,11 @@ export function FilesTab({
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-[17px] font-semibold text-[#142033]">پیوست‌ها و اسناد</h3>
-          <p className="text-[13.5px] text-[#6E7480] mt-0.5">
-            {toPersianDigits(attachments.length)} فایل پیوست‌شده
-          </p>
-        </div>
-
-        <label className="active:scale-[0.98] h-[40px] px-4 rounded-[8px] bg-[#2447D8] hover:bg-[#1D3BB5] text-white text-[13.5px] font-medium inline-flex items-center gap-2 cursor-pointer transition-colors">
-          <input type="file" className="sr-only" onChange={handleFile} />
-          <Upload className="w-4 h-4" />
-          <span>افزودن فایل</span>
-        </label>
+      <div>
+        <h3 className="text-[17px] font-semibold text-[#142033]">پیوست‌ها و اسناد</h3>
+        <p className="text-[13.5px] text-[#6E7480] mt-0.5">
+          {toPersianDigits(attachments.length)} فایل پیوست‌شده
+        </p>
       </div>
 
       {attachments.length === 0 ? (
