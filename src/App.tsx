@@ -589,6 +589,7 @@ export function App() {
               onAddTag={handleAddTag}
               onRemoveTag={handleRemoveTag}
               onSwitchCustomer={handleSwitchCustomer}
+              onOpenEditModal={() => openModal('editCustomer')}
               onShowToast={showToast}
             />
           </div>
