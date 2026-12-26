@@ -4,16 +4,20 @@ import {
   PhoneOff,
   MessageSquare,
   MoreHorizontal,
-  ChevronLeft,
   Video,
   FilePlus2,
   Target,
   Headphones,
+  Building2,
+  ArrowUpLeft,
+  Pencil,
+  Copy,
+  Check,
 } from 'lucide-react';
 import type { CustomerRecord } from '../../types/crm';
 import type { ModalType } from '../Modals/CreationModals';
-import { ElitButton, ElitTabs } from '../ui/ElitPrimitives';
-import { toPersianDigits } from '../../utils/format';
+import { ElitBadge, ElitButton, ElitTabs } from '../ui/ElitPrimitives';
+import { getInitials, toPersianDigits } from '../../utils/format';
 
 export type WorkspaceTab = 'overview' | 'deals' | 'invoices' | 'tickets' | 'files';
 
@@ -21,6 +25,7 @@ interface CustomerHeaderProps {
   customer: CustomerRecord;
   activeTab: WorkspaceTab;
   onTabChange: (tab: WorkspaceTab) => void;
+  onSwitchCustomer: (id: string) => void;
   isCallActive: boolean;
   callSeconds: number;
   onStartCall: () => void;
@@ -28,6 +33,7 @@ interface CustomerHeaderProps {
   onOpenModal: (modal: ModalType) => void;
   onOpenInvoiceCreate: () => void;
   onConference: () => void;
+  onShowToast: (msg: string) => void;
 }
 
 function formatTimer(sec: number): string {
@@ -40,6 +46,7 @@ export function CustomerHeader({
   customer,
   activeTab,
   onTabChange,
+  onSwitchCustomer,
   isCallActive,
   callSeconds,
   onStartCall,
@@ -47,8 +54,10 @@ export function CustomerHeader({
   onOpenModal,
   onOpenInvoiceCreate,
   onConference,
+  onShowToast,
 }: CustomerHeaderProps) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -72,19 +81,99 @@ export function CustomerHeader({
     { id: 'files', label: 'پیوست‌ها', count: customer.attachments.length },
   ];
 
-  return (
-    <header className="bg-white border-b border-[#E5E5E5] px-6 lg:px-8 py-4 space-y-3.5">
-      {/* Row 1: Minimal Breadcrumb + Primary Actions (Zero duplicated customer info!) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="مسیر صفحه" className="flex items-center gap-1.5 text-[13.5px] text-[#6E7480]">
-          <span className="text-[#2447D8] font-medium">
-            {customer.kind === 'person' ? 'مخاطبان' : 'سازمانها'}
-          </span>
-          <ChevronLeft className="w-4 h-4" />
-          <span className="text-[#142033] font-semibold">{customer.name}</span>
-        </nav>
+  const handleCopyPhone = () => {
+    navigator.clipboard?.writeText(customer.phone).catch(() => {});
+    setCopiedPhone(true);
+    onShowToast(`شماره ${customer.phone} کپی شد`);
+    setTimeout(() => setCopiedPhone(false), 1600);
+  };
 
-        <div className="flex flex-wrap items-center gap-2">
+  return (
+    <header className="bg-white border-b border-[#E5E5E5] px-6 lg:px-8 py-5 space-y-4">
+      {/* Row 1: Primary Customer Identity Title + Actions (Single source of truth, right above tabs) */}
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div
+            className={`w-[48px] h-[48px] rounded-[12px] shrink-0 flex items-center justify-center font-semibold text-[16px] border ${
+              customer.kind === 'company'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-[#F0F3FF] text-[#2447D8] border-[#D5DFFF]'
+            }`}
+          >
+            {customer.kind === 'company' ? (
+              <Building2 className="w-5 h-5" />
+            ) : (
+              getInitials(customer.name)
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            {/* Title Line: Name + Company link + Status Badge + Edit */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[20px] leading-7 font-semibold text-[#142033]">
+                {customer.name}
+              </h1>
+
+              {customer.companyName && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    customer.companyRecordId && onSwitchCustomer(customer.companyRecordId)
+                  }
+                  className={`inline-flex items-center gap-1 text-[13.5px] font-medium ${
+                    customer.companyRecordId
+                      ? 'text-[#2447D8] hover:underline'
+                      : 'text-[#6E7480] cursor-default'
+                  }`}
+                >
+                  <span>{customer.companyName}</span>
+                  {customer.companyRecordId && <ArrowUpLeft className="w-3.5 h-3.5 shrink-0" />}
+                </button>
+              )}
+
+              <ElitBadge tone="emerald" dot>
+                {customer.statusLabel}
+              </ElitBadge>
+
+              <button
+                type="button"
+                onClick={() => onOpenModal('editCustomer')}
+                aria-label="ویرایش اطلاعات"
+                title="ویرایش اطلاعات پرونده"
+                className="h-7 px-2 rounded-[7px] text-[12.5px] font-medium text-[#6E7480] hover:text-[#2447D8] hover:bg-[#F0F3FF] inline-flex items-center gap-1 transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>ویرایش</span>
+              </button>
+            </div>
+
+            {/* Sub-line: Copyable Phone (or Subtitle for company) */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]">
+              <button
+                type="button"
+                onClick={handleCopyPhone}
+                className="inline-flex items-center gap-1.5 text-[#2447D8] hover:text-[#1D3BB5] font-medium transition-colors tabular-nums"
+                title="کپی شماره"
+              >
+                <span dir="ltr">{customer.phone}</span>
+                {copiedPhone ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 opacity-60" />
+                )}
+              </button>
+              {customer.kind === 'company' && customer.subtitle && (
+                <>
+                  <span className="text-[#D5D9E5]">·</span>
+                  <span className="text-[13px] text-[#6E7480]">{customer.subtitle}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Action Bar */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <ElitButton variant="ghost" size="sm" onClick={() => onOpenModal('note')}>
             افزودن یادداشت
           </ElitButton>
@@ -189,7 +278,7 @@ export function CustomerHeader({
         </div>
       )}
 
-      {/* Row 2: Single Source of Truth Workspace Tabs */}
+      {/* Row 2: Workspace Tabs */}
       <ElitTabs
         ariaLabel="بخش‌های پرونده مشتری"
         items={tabs}

@@ -6,12 +6,18 @@ import {
   MessageSquarePlus,
   PanelRightClose,
   PanelRightOpen,
+  ChevronLeft,
 } from 'lucide-react';
+import type { RecordKind } from '../../types/crm';
 import { toPersianDigits } from '../../utils/format';
 
 interface TopBarProps {
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
+  recordKind: RecordKind;
+  recordName: string;
+  isCreatingInvoice?: boolean;
+  onBackToRecord?: () => void;
   isCallActive: boolean;
   callSeconds: number;
   onToggleCall: () => void;
@@ -26,19 +32,23 @@ function formatDuration(sec: number): string {
 export function TopBar({
   sidebarCollapsed,
   onToggleSidebar,
+  recordKind,
+  recordName,
+  isCreatingInvoice = false,
+  onBackToRecord,
   isCallActive,
   callSeconds,
   onToggleCall,
 }: TopBarProps) {
   return (
     <header className="h-[65px] shrink-0 bg-white border-b border-[#E5E7EB] px-5 lg:px-7 flex items-center justify-between gap-4 sticky top-0 z-30">
-      {/* Start: Sidebar toggle + Exact Elit 14px title */}
+      {/* Start: Sidebar toggle + Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
           aria-label="جمع کردن سایدبار"
-          className="w-8 h-8 rounded-full border border-[#E5E7EB] hover:bg-[#F6F7FB] text-[#667085] flex items-center justify-center transition-colors"
+          className="w-8 h-8 rounded-full border border-[#E5E7EB] hover:bg-[#F6F7FB] text-[#667085] flex items-center justify-center transition-colors shrink-0"
         >
           {sidebarCollapsed ? (
             <PanelRightOpen className="w-4 h-4" />
@@ -46,9 +56,31 @@ export function TopBar({
             <PanelRightClose className="w-4 h-4" />
           )}
         </button>
-        <h1 className="text-[15.5px] font-semibold text-[#142033] truncate">
-          نمای ۳۶۰ درجه مشتری
-        </h1>
+
+        <nav
+          aria-label="مسیر صفحه"
+          className="flex items-center gap-1.5 text-[14px] text-[#6E7480] min-w-0"
+        >
+          <span className="text-[#2447D8] font-medium shrink-0">
+            {recordKind === 'person' ? 'مخاطبان' : 'سازمانها'}
+          </span>
+          <ChevronLeft className="w-4 h-4 shrink-0" />
+          {isCreatingInvoice ? (
+            <>
+              <button
+                type="button"
+                onClick={onBackToRecord}
+                className="text-[#2447D8] font-medium hover:underline truncate"
+              >
+                {recordName}
+              </button>
+              <ChevronLeft className="w-4 h-4 shrink-0" />
+              <span className="text-[#142033] font-semibold shrink-0">ایجاد فاکتور</span>
+            </>
+          ) : (
+            <span className="text-[#142033] font-semibold truncate">{recordName}</span>
+          )}
+        </nav>
       </div>
 
       {/* Center: Exact Elit 40px Search Bar */}

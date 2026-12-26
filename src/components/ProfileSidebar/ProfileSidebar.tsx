@@ -7,12 +7,9 @@ import {
   ArrowUpLeft,
   ChevronDown,
   ChevronUp,
-  Building2,
-  Copy,
 } from 'lucide-react';
 import type { CustomerRecord } from '../../types/crm';
 import { OWNERS } from '../../data/mockCustomers';
-import { ElitBadge } from '../ui/ElitPrimitives';
 import { getInitials, toPersianDigits } from '../../utils/format';
 
 interface ProfileSidebarProps {
@@ -22,12 +19,11 @@ interface ProfileSidebarProps {
   onAddTag: (tag: string) => void;
   onRemoveTag: (tag: string) => void;
   onSwitchCustomer: (id: string) => void;
-  onOpenEditModal: () => void;
   onShowToast: (msg: string) => void;
 }
 
-/* Keys already displayed prominently in the top identity block — never repeat them below */
-const IDENTITY_FIELD_KEYS = new Set(['fullName', 'companyName', 'phone', 'company', 'status']);
+/* Keys already displayed in the main CustomerHeader title — never repeat them here */
+const HEADER_IDENTITY_KEYS = new Set(['fullName', 'companyName', 'phone', 'company', 'status']);
 
 export function ProfileSidebar({
   customer,
@@ -36,7 +32,6 @@ export function ProfileSidebar({
   onAddTag,
   onRemoveTag,
   onSwitchCustomer,
-  onOpenEditModal,
   onShowToast,
 }: ProfileSidebarProps) {
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -44,16 +39,8 @@ export function ProfileSidebar({
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState('');
   const [metaOpen, setMetaOpen] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState(false);
 
-  const detailFields = customer.fields.filter((f) => !IDENTITY_FIELD_KEYS.has(f.key));
-
-  const handleCopyPhone = () => {
-    navigator.clipboard?.writeText(customer.phone).catch(() => {});
-    setCopiedPhone(true);
-    onShowToast(`شماره ${customer.phone} کپی شد`);
-    setTimeout(() => setCopiedPhone(false), 1600);
-  };
+  const detailFields = customer.fields.filter((f) => !HEADER_IDENTITY_KEYS.has(f.key));
 
   const commitEdit = () => {
     if (editingKey && draftVal.trim()) {
@@ -74,90 +61,14 @@ export function ProfileSidebar({
 
   return (
     <aside
-      aria-label="پرونده مشتری"
-      className="w-full lg:w-[320px] xl:w-[336px] shrink-0 bg-[#FAFBFD] border-t lg:border-t-0 lg:border-s border-[#E5E5E5] divide-y divide-[#ECEEF4]"
+      aria-label="مشخصات پرونده"
+      className="w-full lg:w-[312px] xl:w-[330px] shrink-0 bg-[#FAFBFD] border-t lg:border-t-0 lg:border-s border-[#E5E5E5] divide-y divide-[#ECEEF4]"
     >
-      {/* 1. Single Source of Truth: Customer Identity Card */}
+      {/* 1. Non-Duplicated Profile Properties */}
       <div className="p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`w-[44px] h-[44px] rounded-[11px] shrink-0 flex items-center justify-center font-semibold text-[15px] border ${
-                customer.kind === 'company'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-[#F0F3FF] text-[#2447D8] border-[#D5DFFF]'
-              }`}
-            >
-              {customer.kind === 'company' ? (
-                <Building2 className="w-5 h-5" />
-              ) : (
-                getInitials(customer.name)
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <h2 className="text-[18px] leading-6 font-semibold text-[#142033] truncate">
-                {customer.name}
-              </h2>
-              {customer.companyName ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    customer.companyRecordId && onSwitchCustomer(customer.companyRecordId)
-                  }
-                  className={`mt-0.5 inline-flex items-center gap-1 text-[13px] ${
-                    customer.companyRecordId
-                      ? 'text-[#2447D8] hover:underline'
-                      : 'text-[#6E7480] cursor-default'
-                  }`}
-                >
-                  <span className="truncate">{customer.companyName}</span>
-                  {customer.companyRecordId && <ArrowUpLeft className="w-3.5 h-3.5 shrink-0" />}
-                </button>
-              ) : customer.subtitle ? (
-                <p className="mt-0.5 text-[12.5px] text-[#6E7480] truncate">{customer.subtitle}</p>
-              ) : null}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenEditModal}
-            aria-label="ویرایش اطلاعات"
-            title="ویرایش اطلاعات پرونده"
-            className="h-8 px-2.5 rounded-[8px] text-[12.5px] font-medium text-[#4B5563] hover:text-[#2447D8] hover:bg-white border border-transparent hover:border-[#E5E5E5] inline-flex items-center gap-1.5 transition-colors shrink-0"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            <span>ویرایش</span>
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <button
-            type="button"
-            onClick={handleCopyPhone}
-            className="inline-flex items-center gap-1.5 text-[13.5px] text-[#2447D8] hover:text-[#1D3BB5] font-medium transition-colors tabular-nums"
-            title="کپی شماره"
-          >
-            <span dir="ltr">{customer.phone}</span>
-            {copiedPhone ? (
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-            ) : (
-              <Copy className="w-3.5 h-3.5 opacity-60" />
-            )}
-          </button>
-
-          <ElitBadge tone="emerald" dot>
-            {customer.statusLabel}
-          </ElitBadge>
-        </div>
-      </div>
-
-      {/* 2. Non-Duplicated Profile Properties */}
-      <div className="p-5 space-y-3.5">
-        <h3 className="text-[12.5px] font-semibold text-[#6E7480]">
-          {customer.kind === 'person' ? 'مشخصات تکمیلی' : 'مشخصات سازمان'}
-        </h3>
+        <h2 className="text-[13px] font-semibold text-[#6E7480]">
+          {customer.kind === 'person' ? 'مشخصات مخاطب' : 'مشخصات سازمان'}
+        </h2>
 
         <dl className="space-y-3 text-[13.5px]">
           <div className="flex items-center justify-between gap-2">
@@ -277,7 +188,7 @@ export function ProfileSidebar({
         </div>
       </div>
 
-      {/* 3. Linked Contacts (Company View only) */}
+      {/* 2. Linked Contacts (Company View only) */}
       {customer.kind === 'company' && customer.linkedContacts && (
         <div className="p-5 space-y-3">
           <h3 className="text-[12.5px] font-semibold text-[#6E7480]">
@@ -310,7 +221,7 @@ export function ProfileSidebar({
         </div>
       )}
 
-      {/* 4. Collapsible System Metadata */}
+      {/* 3. Collapsible System Metadata */}
       <div className="p-5">
         <button
           type="button"

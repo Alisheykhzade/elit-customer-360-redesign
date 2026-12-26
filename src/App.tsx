@@ -491,6 +491,10 @@ export function App() {
         <TopBar
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+          recordKind={customer.kind}
+          recordName={customer.name}
+          isCreatingInvoice={creatingInvoice}
+          onBackToRecord={() => setCreatingInvoice(false)}
           isCallActive={isCallActive}
           callSeconds={callSeconds}
           onToggleCall={() => (isCallActive ? handleEndCall() : handleStartCall())}
@@ -510,6 +514,7 @@ export function App() {
                 customer={customer}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
+                onSwitchCustomer={handleSwitchCustomer}
                 isCallActive={isCallActive}
                 callSeconds={callSeconds}
                 onStartCall={handleStartCall}
@@ -517,6 +522,7 @@ export function App() {
                 onOpenModal={(m) => openModal(m)}
                 onOpenInvoiceCreate={() => setCreatingInvoice(true)}
                 onConference={() => showToast('لینک اتاق کنفرانس ایجاد شد')}
+                onShowToast={showToast}
               />
 
               <div className="flex-1 px-6 lg:px-8 py-5">
@@ -583,7 +589,6 @@ export function App() {
               onAddTag={handleAddTag}
               onRemoveTag={handleRemoveTag}
               onSwitchCustomer={handleSwitchCustomer}
-              onOpenEditModal={() => openModal('editCustomer')}
               onShowToast={showToast}
             />
           </div>
