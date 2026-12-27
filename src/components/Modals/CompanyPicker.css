@@ -1,0 +1,16 @@
+.company-links, .company-contact {
+  background-color: #fafbfd;
+  background-image: radial-gradient(#2447d813 0.85px, transparent 1px);
+  background-size: 15px 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .company-picker[open], .company-row { animation: reveal-company 180ms ease-out; }
+  @keyframes reveal-company {
+    from { opacity: 0; transform: translateY(5px); }
+  }
+}
+@media (width < 48rem) {
+  .company-row { padding-block: 4px; gap: 2px; }
+  .company-row > span:first-child { width: 26px; height: 26px; margin-inline-end: 5px; border-radius: 7px; }
+  .company-row > span:first-child svg { width: 18px; height: 18px; }
+}

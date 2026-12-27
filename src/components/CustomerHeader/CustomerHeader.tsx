@@ -6,7 +6,7 @@ import {
   Plus,
   Video,
   Building2,
-  ArrowUpLeft,
+  ChevronDown,
   Copy,
   Check,
   StickyNote,
@@ -24,7 +24,7 @@ interface CustomerHeaderProps {
   customer: CustomerRecord;
   activeTab: WorkspaceTab;
   onTabChange: (tab: WorkspaceTab) => void;
-  onSwitchCustomer: (id: string) => void;
+  onOpenCompanies: () => void;
   isCallActive: boolean;
   callSeconds: number;
   onStartCall: () => void;
@@ -46,7 +46,7 @@ export function CustomerHeader({
   customer,
   activeTab,
   onTabChange,
-  onSwitchCustomer,
+  onOpenCompanies,
   isCallActive,
   callSeconds,
   onStartCall,
@@ -61,6 +61,31 @@ export function CustomerHeader({
   const copyTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  const companyCount = customer.relatedCompanyIds?.length ?? 0;
+  const companyLabel = companyCount === 0
+    ? 'افزودن شرکت'
+    : companyCount === 1 && customer.companyName
+      ? customer.companyName
+      : `${toPersianDigits(companyCount)} شرکت مرتبط`;
+  const companyButton = customer.kind === 'person' && (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={companyCount ? `مدیریت شرکت‌های مرتبط، ${companyLabel}` : companyLabel}
+      title={`${companyLabel} · مدیریت شرکت‌های مرتبط`}
+      onClick={onOpenCompanies}
+      className="inline-flex h-6 max-w-[117px] items-center gap-1 rounded-md text-[13px] font-medium text-elit-primary transition-colors hover:bg-[#F0F3FF] hover:text-elit-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-elit-primary @min-[690px]:max-w-[114px] @min-[690px]:text-elit-ink @min-[745px]:max-w-[149px]"
+    >
+      <span className="truncate">{companyLabel}</span>
+      {companyCount ? (
+        <ChevronDown className="size-3.5 shrink-0 @min-[690px]:text-[#6E7480]" />
+      ) : (
+        <Plus className="size-3.5 shrink-0" />
+      )}
+    </button>
+  );
+  const status = <span className="text-[12.5px] font-medium text-emerald-700">{customer.statusLabel}</span>;
 
   const openDealsCount = customer.deals.filter((d) => d.status === 'open').length;
   const openTicketsCount = customer.tickets.filter((t) => t.status !== 'resolved').length;
@@ -158,9 +183,9 @@ export function CustomerHeader({
 
   return (
     <header className="@container bg-white border-b border-[#E5E5E5] px-6 lg:px-8 pt-5 pb-4 space-y-4">
-      <div className="flex flex-col @min-[610px]:flex-row @min-[610px]:items-center justify-between gap-4">
+      <div className="flex flex-col @min-[632px]:flex-row @min-[632px]:items-center justify-between gap-4 @max-[680px]:gap-2">
         {/* Right: Minimal Typographic Identity Signature */}
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex min-w-0 items-center gap-2.5 @min-[745px]:gap-3.5">
           {/* Monogram with integrated live status indicator dot */}
           <div className="relative shrink-0">
             <div
@@ -183,46 +208,37 @@ export function CustomerHeader({
           </div>
 
           <div className="min-w-0">
-            {/* Editorial Slash Pairing: Name / Company */}
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h1 className="text-[21px] leading-7 font-semibold text-[#142033] tracking-[-0.01em]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <h1 className="text-[21px] leading-7 font-semibold text-elit-ink">
                 {customer.name}
               </h1>
-
-              {customer.companyName && (
-                <>
-                  <span className="text-[#CBD5E1] text-[15px] select-none">/</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      customer.companyRecordId && onSwitchCustomer(customer.companyRecordId)
-                    }
-                    className={`inline-flex items-center gap-1 text-[14px] font-medium ${
-                      customer.companyRecordId
-                        ? 'text-[#4B5563] hover:text-[#2447D8] transition-colors'
-                        : 'text-[#6E7480] cursor-default'
-                    }`}
-                  >
-                    <span>{customer.companyName}</span>
-                    {customer.companyRecordId && (
-                      <ArrowUpLeft className="w-3.5 h-3.5 text-[#98A2B3]" />
-                    )}
-                  </button>
-                </>
-              )}
+              {companyButton && <span className="@min-[690px]:hidden">{status}</span>}
             </div>
 
-            {/* Quiet Status Whisper Line */}
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[#6E7480]">
-              <span className="text-emerald-700 font-medium">{customer.statusLabel}</span>
-              {customer.subtitle && (
+            <div className="mt-px flex min-h-6 flex-wrap items-center gap-x-1.5 text-[13px] leading-[22px] text-[#6E7480] @min-[745px]:gap-x-[7px]">
+              {companyButton ? (
                 <>
-                  <span className="text-[#D5D9E5]">·</span>
-                  <span className="truncate">{customer.subtitle}</span>
+                  <span className="hidden @min-[690px]:contents">{status}</span>
+                  <span className="contents @min-[690px]:hidden">{companyButton}</span>
                 </>
+              ) : status}
+              {customer.subtitle && (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span aria-hidden="true" className="text-[#B1B6C1]">·</span>
+                  <span className="truncate">{customer.subtitle}</span>
+                </span>
               )}
             </div>
           </div>
+
+          {companyButton && (
+            <div className="hidden shrink-0 flex-col items-start gap-0.5 border-s border-[#E5E5E5] ps-2.5 @min-[690px]:flex @min-[745px]:ms-2 @min-[745px]:ps-[19px]">
+              <span className="text-xs text-[#6E7480]">
+                {companyCount > 1 ? 'شرکت‌های مرتبط' : 'شرکت مرتبط'}
+              </span>
+              {companyButton}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center shrink-0">

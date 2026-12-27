@@ -10,6 +10,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Mail,
+  MessageSquareMore,
+  MessageSquareShare,
+  PhoneIncoming,
+  PhoneOutgoing,
   Briefcase,
   Layers,
   Compass,
@@ -19,7 +23,7 @@ import {
   Copy,
   UserCheck,
 } from 'lucide-react';
-import type { CustomerRecord } from '../../types/crm';
+import type { ActivityItem, CustomerRecord } from '../../types/crm';
 import { OWNERS } from '../../data/mockCustomers';
 import { getInitials, toPersianDigits } from '../../utils/format';
 
@@ -61,11 +65,27 @@ function getFieldIcon(key: string) {
   }
 }
 
-/* Calm 10-bar visual engagement cadence (purely illustrative from customer health) */
-function getPulseBars(healthScore: number): number[] {
-  if (healthScore >= 80) return [28, 45, 35, 68, 52, 85, 62, 92, 74, 100];
-  if (healthScore >= 65) return [20, 35, 60, 40, 25, 45, 78, 55, 65, 82];
-  return [70, 55, 40, 25, 30, 18, 22, 15, 20, 18];
+function getLastContact(activities: ActivityItem[]) {
+  // Activities are newest first. Internal work and unsuccessful attempts are not contact.
+  for (const item of activities) {
+    if (item.type === 'sms' && (item.smsStatus === 'delivered' || item.smsStatus === 'received')) {
+      const received = item.smsStatus === 'received';
+      return {
+        item,
+        Icon: received ? MessageSquareMore : MessageSquareShare,
+        label: received ? 'پیامک دریافتی' : 'پیامک ارسالی',
+      };
+    }
+    if (item.type === 'call' && item.callOutcome === 'answered') {
+      const incoming = item.callDirection === 'inbound';
+      return {
+        item,
+        Icon: incoming ? PhoneIncoming : PhoneOutgoing,
+        label: incoming ? 'تماس ورودی' : 'تماس خروجی',
+      };
+    }
+  }
+  return null;
 }
 
 const TAG_DOT_COLORS = ['bg-[#2447D8]', 'bg-emerald-500', 'bg-amber-500', 'bg-purple-500'];
@@ -101,7 +121,7 @@ export function ProfileSidebar({
   }, []);
 
   const detailFields = customer.fields.filter((f) => !HEADER_IDENTITY_KEYS.has(f.key));
-  const pulseBars = getPulseBars(customer.healthScore);
+  const lastContact = getLastContact(customer.activities);
 
   const commitEdit = () => {
     if (editingKey && draftVal.trim()) {
@@ -272,30 +292,38 @@ export function ProfileSidebar({
           </div>
         </div>
 
-        {/* Quiet Relationship Rhythm Micro-Sparkline */}
-        <div className="rounded-[9px] bg-white border border-[#ECEEF4] px-3.5 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[11.5px] text-[#6E7480]">نبض ارتباط</div>
-            <div className="mt-0.5 text-[12.5px] font-medium text-[#142033] truncate tabular-nums">
-              آخرین: {customer.lastInteraction}
+        <div className="rounded-[9px] bg-white border border-[#ECEEF4] px-3.5 py-3 flex items-center gap-3">
+          <div className="min-w-0" aria-live="polite">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#6E7480]">
+              نبض ارتباط
+              {lastContact && (
+                <span className="border-s border-[#E5E5E5] ps-2 font-medium text-elit-ink">
+                  {lastContact.label}
+                </span>
+              )}
+            </div>
+            <div className="mt-1 text-[12.5px] font-medium text-elit-ink tabular-nums">
+              {lastContact ? (
+                <>
+                  <span className="sr-only">آخرین ارتباط </span>
+                  {lastContact.item.dateGroup.replace(/^(امروز .*) [۰-۹]{4}$/, '$1')}، ساعت <bdi dir="ltr">{lastContact.item.time}</bdi>
+                </>
+              ) : 'هنوز ارتباطی ثبت نشده است.'}
             </div>
           </div>
 
-          <div
-            aria-label={`روند تعامل: ${customer.healthLabel}`}
-            title={`${customer.healthLabel} · روند تعامل هفته‌های اخیر`}
-            className="flex items-end gap-[3px] h-7 shrink-0"
-          >
-            {pulseBars.map((val, idx) => (
-              <span
-                key={idx}
-                style={{ height: `${Math.max(20, val)}%` }}
-                className={`w-[3px] rounded-full transition-all ${
-                  idx >= pulseBars.length - 3 ? 'bg-[#2447D8]' : 'bg-[#DCE3FA]'
-                }`}
-              />
-            ))}
-          </div>
+          {lastContact && (
+            <span
+              aria-hidden="true"
+              className={`order-first grid size-10 shrink-0 place-items-center rounded-full ${
+                lastContact.item.type === 'sms'
+                  ? 'bg-[#F0F3FF] text-elit-primary'
+                  : 'bg-emerald-50 text-emerald-700'
+              }`}
+            >
+              <lastContact.Icon className="size-5" strokeWidth={1.8} />
+            </span>
+          )}
         </div>
       </div>
 

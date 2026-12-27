@@ -22,6 +22,7 @@ import type {
   TicketItem,
 } from '../../types/crm';
 import { OWNERS, PIPELINE_STAGES, SMS_TEMPLATES } from '../../data/mockCustomers';
+import { makeSmsActivity } from '../../utils/sms';
 import { toPersianDigits } from '../../utils/format';
 
 export type ModalType = 'note' | 'task' | 'sms' | 'deal' | 'ticket' | 'editCustomer' | null;
@@ -190,17 +191,16 @@ export function CreationModals({
         initialText={prefillText}
         onClose={onClose}
         onSubmit={({ phone, body, provider }) => {
-          onSendSms({
+          onSendSms(makeSmsActivity({
             id: `sms-${Date.now()}`,
-            type: 'sms',
             dateGroup: 'امروز · ۳۰ آذر ۱۴۰۵',
             time: nowPersianTime(),
-            title: `پیامک ارسال شد به ${phone}`,
+            phoneNumber: phone,
             body,
-            actor: `علی شیخ‌زاده · ${provider}`,
-            statusLabel: 'تحویل‌شده',
-            statusTone: 'success',
-          });
+            actor: 'علی شیخ‌زاده',
+            smsProvider: provider,
+            smsStatus: 'delivered',
+          }));
           onClose();
         }}
       />

@@ -15,7 +15,8 @@ import { DealsPipeline } from './components/DealsPipeline/DealsPipeline';
 import { InvoicesTab, TicketsTab, FilesTab } from './components/TabViews/SecondaryTabs';
 import { InvoiceCreateView } from './components/Invoices/InvoiceCreateView';
 import { CreationModals, type ModalType } from './components/Modals/CreationModals';
-import { INITIAL_CUSTOMERS, PIPELINE_STAGES, TASK_STATUSES } from './data/mockCustomers';
+import { CompanyPicker } from './components/Modals/CompanyPicker';
+import { COMPANY_DIRECTORY, INITIAL_CUSTOMERS, PIPELINE_STAGES, TASK_STATUSES } from './data/mockCustomers';
 import type {
   AIInsight,
   ActivityItem,
@@ -56,6 +57,7 @@ export function App() {
 
   // Modals & Timeline state
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const [showCompanies, setShowCompanies] = useState(false);
   const [modalPrefill, setModalPrefill] = useState('');
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>('all');
 
@@ -80,8 +82,34 @@ export function App() {
     return () => clearInterval(interval);
   }, [isCallActive]);
 
-  const customer = customers[activeId];
   const allCustomers = Object.values(customers);
+  const companies = [
+    ...allCustomers
+      .filter((item) => item.kind === 'company')
+      .map(({ id, name, fields }) => ({
+        id, name, hasProfile: true, industry: fields.find((field) => field.key === 'industry')?.value,
+      })),
+    ...COMPANY_DIRECTORY,
+  ];
+  const record = customers[activeId];
+  // Keep the first relationship as the default for invoices and deals.
+  const customer: CustomerRecord = record.kind === 'person'
+    ? {
+        ...record,
+        companyName: companies.find((c) => c.id === record.relatedCompanyIds?.[0])?.name,
+      }
+    : {
+        ...record,
+        linkedContacts: [
+          ...allCustomers
+            .filter((c) => c.relatedCompanyIds?.includes(activeId))
+            .map((c) => ({
+              id: c.id, recordId: c.id, name: c.name, phone: c.phone,
+              role: c.subtitle ?? '',
+            })),
+          ...(record.linkedContacts ?? []),
+        ],
+      };
 
   const updateCurrentCustomer = (updater: (prev: CustomerRecord) => CustomerRecord) => {
     setCustomers((prev) => ({
@@ -103,6 +131,21 @@ export function App() {
     setTimelineFilter('all');
     setGeneratingAi(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSaveCompanies = (ids: string[]) => {
+    const names = ids.map((id) => companies.find((c) => c.id === id)?.name).join('، ');
+    const event = makeSystemEvent(
+      ids.length ? 'شرکت‌های مرتبط به‌روزرسانی شدند' : 'ارتباط با شرکت‌ها حذف شد',
+      names
+    );
+    updateCurrentCustomer((prev) => ({
+      ...prev,
+      relatedCompanyIds: ids,
+      activities: [event, ...prev.activities],
+    }));
+    setShowCompanies(false);
+    showToast('شرکت‌های مرتبط ذخیره شدند');
   };
 
   const handleSelectEntity = (kind: RecordKind) => {
@@ -137,7 +180,6 @@ export function App() {
 
     updateCurrentCustomer((prev) => ({
       ...prev,
-      lastInteraction: `امروز · ۳۰ آذر، ${time}`,
       activities: [newCall, ...prev.activities],
     }));
     setIsCallActive(false);
@@ -168,7 +210,6 @@ export function App() {
   const appendActivity = (item: ActivityItem, toastMsg: string) => {
     updateCurrentCustomer((prev) => ({
       ...prev,
-      lastInteraction: `امروز · ۳۰ آذر، ${item.time}`,
       activities: [item, ...prev.activities],
     }));
     showToast(toastMsg);
@@ -535,7 +576,7 @@ export function App() {
                 customer={customer}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
-                onSwitchCustomer={handleSwitchCustomer}
+                onOpenCompanies={() => setShowCompanies(true)}
                 isCallActive={isCallActive}
                 callSeconds={callSeconds}
                 onStartCall={handleStartCall}
@@ -562,6 +603,7 @@ export function App() {
                         activities={customer.activities}
                         activeFilter={timelineFilter}
                         onFilterChange={setTimelineFilter}
+                        onComposeMessage={() => openModal('sms')}
                         onChangeTaskStatus={handleChangeTaskStatus}
                       />
                     </>
@@ -613,6 +655,20 @@ export function App() {
           </div>
         )}
       </div>
+
+      {showCompanies && (
+        <CompanyPicker
+          customer={customer}
+          companies={companies}
+          selectedIds={customer.relatedCompanyIds ?? []}
+          onClose={() => setShowCompanies(false)}
+          onSave={handleSaveCompanies}
+          onOpenRecord={(id) => {
+            setShowCompanies(false);
+            handleSwitchCustomer(id);
+          }}
+        />
+      )}
 
       {/* Authentic Elit Creation & Edit Modals */}
       <CreationModals

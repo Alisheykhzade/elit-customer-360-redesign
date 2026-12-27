@@ -15,6 +15,7 @@ import type { ActivityItem, ActivityType } from '../../types/crm';
 import { TASK_STATUSES } from '../../data/mockCustomers';
 import {
   ElitBadge,
+  ElitButton,
   ElitFilterPills,
   ElitSearchInput,
   type ElitBadgeTone,
@@ -27,8 +28,12 @@ interface ActivityTimelineProps {
   activities: ActivityItem[];
   activeFilter: TimelineFilter;
   onFilterChange: (filter: TimelineFilter) => void;
+  onComposeMessage: () => void;
   onChangeTaskStatus: (activityId: string, statusId: string) => void;
 }
+
+const timelineColumns =
+  '@min-[500px]:grid-cols-[100px_minmax(0,1fr)_124px_24px] @min-[640px]:grid-cols-[108px_minmax(0,1fr)_120px_142px_28px]';
 
 const FILTER_DEFS: Array<{ id: TimelineFilter; label: string }> = [
   { id: 'all', label: 'همه' },
@@ -102,6 +107,7 @@ export function ActivityTimeline({
   activities,
   activeFilter,
   onFilterChange,
+  onComposeMessage,
   onChangeTaskStatus,
 }: ActivityTimelineProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -131,7 +137,7 @@ export function ActivityTimeline({
   const filterItems = useMemo(
     () =>
       FILTER_DEFS.filter(
-        (f) => f.id === 'all' || f.id === 'task' || f.id === 'system' || counts[f.id] > 0
+        (f) => (f.id !== 'call' && f.id !== 'note') || counts[f.id] > 0
       ).map((f) => ({
         id: f.id,
         label: f.label,
@@ -148,13 +154,17 @@ export function ActivityTimeline({
       return (
         item.title.toLowerCase().includes(q) ||
         (item.body?.toLowerCase().includes(q) ?? false) ||
+        (item.type === 'sms' && (item.smsProvider?.toLowerCase().includes(q) || item.phoneNumber?.includes(q))) ||
         item.actor.toLowerCase().includes(q)
       );
     });
   }, [visibleActivities, activeFilter, searchQuery]);
 
+  const showingMessages = activeFilter === 'sms';
+  const searchLabel = showingMessages ? 'جستجو در پیام‌ها' : 'جستجو در تعاملات';
+
   return (
-    <section id="activity-timeline" aria-label="تاریخچه تعاملات" className="space-y-3.5">
+    <section id="activity-timeline" aria-label="تاریخچه تعاملات" className="@container space-y-3.5">
       {/* Single Clean Toolbar Row: Filters + Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ElitFilterPills
@@ -167,24 +177,32 @@ export function ActivityTimeline({
         <ElitSearchInput
           value={searchQuery}
           onChange={setSearchQuery}
-          placeholder="جستجو در تعاملات…"
-          ariaLabel="جستجو در تعاملات"
-          className="w-full sm:w-56"
+          placeholder={`${searchLabel}…`}
+          ariaLabel={searchLabel}
+          className="w-full @min-[620px]:w-44 @min-[760px]:w-56"
         />
       </div>
 
       {/* Clean Single-Source-of-Truth Structured Activity Table */}
-      {filtered.length === 0 ? (
+      {showingMessages && counts.sms === 0 && !searchQuery.trim() ? (
+        <div className="flex flex-col items-center gap-3 rounded-[10px] border border-dashed border-[#E5E5E5] py-10">
+          <p className="text-[14px] text-[#6E7480]">هنوز پیامی برای این پرونده ثبت نشده است.</p>
+          <ElitButton variant="soft" size="sm" onClick={onComposeMessage} aria-haspopup="dialog">
+            <MessageSquare className="size-4" />
+            نوشتن پیام
+          </ElitButton>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="py-12 text-center text-[14px] text-[#6E7480] rounded-[10px] border border-dashed border-[#E5E5E5]">
-          تعاملی با این فیلتر یافت نشد.
+          {showingMessages ? 'پیامی با این عبارت پیدا نشد.' : 'تعاملی با این فیلتر یافت نشد.'}
         </div>
       ) : (
         <div className="rounded-[10px] border border-[#E5E5E5] bg-white overflow-hidden">
-          <div className="hidden sm:grid grid-cols-[108px_minmax(0,1fr)_120px_142px_28px] items-center gap-3 px-4 py-2.5 bg-[#FBFBFE] border-b border-[#E5E5E5] text-[12px] font-semibold text-[#6E7480]">
+          <div className={`hidden @min-[500px]:grid ${timelineColumns} items-center gap-3 px-4 py-2.5 bg-[#FBFBFE] border-b border-[#E5E5E5] text-[12px] font-semibold text-[#6E7480]`}>
             <span>زمان</span>
             <span>تعامل و شرح</span>
-            <span className="hidden xl:block">مسئول</span>
-            <span className="xl:col-span-1 col-span-2">وضعیت / مدت</span>
+            <span className="hidden @min-[640px]:block">مسئول</span>
+            <span>وضعیت / مدت</span>
             <span />
           </div>
 
@@ -214,12 +232,12 @@ export function ActivityTimeline({
                         setExpandedRowId(isOpen ? null : item.id);
                       }
                     }}
-                    className={`grid grid-cols-1 sm:grid-cols-[108px_minmax(0,1fr)_120px_142px_28px] items-center gap-2 sm:gap-3 px-4 py-3 transition-colors ${
+                    className={`grid grid-cols-1 ${timelineColumns} items-center gap-2 @min-[500px]:gap-3 px-4 py-3 transition-colors ${
                       hasDetails ? 'cursor-pointer' : 'cursor-default'
                     } ${isOpen ? 'bg-[#F0F3FF]/50' : 'hover:bg-[#FBFBFE]'}`}
                   >
                     {/* Col 1 (Right Edge): Time & Short Date */}
-                    <div className="flex sm:flex-col items-center sm:items-start gap-2 sm:gap-0.5 tabular-nums">
+                    <div className="flex @min-[500px]:flex-col items-center @min-[500px]:items-start gap-2 @min-[500px]:gap-0.5 tabular-nums">
                       <span className="text-[13px] font-semibold text-[#142033]">
                         {item.time}
                       </span>
@@ -252,12 +270,12 @@ export function ActivityTimeline({
                     </div>
 
                     {/* Col 3: Actor */}
-                    <div className="hidden xl:block text-[12.5px] text-[#4B5563] truncate">
+                    <div className="hidden @min-[640px]:block text-[12.5px] text-[#4B5563] truncate">
                       {item.actor}
                     </div>
 
                     {/* Col 4: Status / Duration / Count */}
-                    <div className="xl:col-span-1 col-span-2 flex items-center">
+                    <div className="flex items-center">
                       {item.statusLabel ? (
                         <ElitBadge tone={mapStatusTone(item.statusTone)}>
                           {item.statusLabel}
@@ -276,7 +294,7 @@ export function ActivityTimeline({
                     </div>
 
                     {/* Col 5: Chevron */}
-                    <div className="hidden sm:flex justify-end text-[#6E7480]">
+                    <div className="hidden @min-[500px]:flex justify-end text-[#6E7480]">
                       {hasDetails &&
                         (isOpen ? (
                           <ChevronUp className="w-4 h-4 text-[#2447D8]" />
@@ -296,6 +314,9 @@ export function ActivityTimeline({
                             {item.dateGroup}
                           </strong>
                         </span>
+                        {item.smsProvider && (
+                          <span>ارائه‌دهنده <strong className="text-elit-ink font-medium">{item.smsProvider}</strong></span>
+                        )}
                         {item.phoneNumber && (
                           <span>
                             شماره:{' '}
@@ -341,7 +362,7 @@ export function ActivityTimeline({
                       </div>
 
                       {item.body && (
-                        <p className="text-[13.5px] text-[#344054] leading-7 max-w-[75ch]">
+                        <p className="text-[13.5px] text-[#344054] leading-7 max-w-[75ch] whitespace-pre-line wrap-anywhere">
                           {item.body}
                         </p>
                       )}

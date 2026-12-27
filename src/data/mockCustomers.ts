@@ -1,4 +1,5 @@
-import type { CustomerRecord, PipelineStage, TaskStatusOption } from '../types/crm';
+import { makeSmsActivity } from '../utils/sms';
+import type { ActivityItem, CustomerRecord, PipelineStage, TaskStatusOption } from '../types/crm';
 
 export const TASK_STATUSES: TaskStatusOption[] = [
   { id: 'pending', label: 'در انتظار بررسی', tone: 'neutral' },
@@ -67,14 +68,39 @@ export const SMS_TEMPLATES = [
   },
 ];
 
+// Directory entries without a full customer profile in this demo.
+export const COMPANY_DIRECTORY = [
+  { id: 'company-balila', name: 'مادر و کودک بلیلا', industry: 'محصولات کودک' },
+  { id: 'company-novin', name: 'راهکارهای نوین', industry: 'نرم‌افزار' },
+  { id: 'company-farda', name: 'آموزشگاه فردا', industry: 'آموزش' },
+  { id: 'company-mahan', name: 'گروه صنعتی ماهان', industry: 'صنعت و تولید' },
+  { id: 'company-sepehr', name: 'فناوری سپهر', industry: 'فناوری اطلاعات' },
+  { id: 'company-pars', name: 'بازرگانی پارس', industry: 'بازرگانی' },
+];
+
+const academyCall: ActivityItem = {
+  id: 'act-2',
+  type: 'call',
+  dateGroup: '۲۲ آذر ۱۴۰۵',
+  time: '۱۴:۰۷',
+  title: 'تماس خروجی · پایان‌یافته',
+  actor: 'mona mahmudi',
+  callDirection: 'outbound',
+  callOutcome: 'answered',
+  callDuration: '۰۶:۴۲',
+  phoneNumber: '۰۹۳۰۱۹۴۴۰۶۲',
+  aiCallSummary:
+    'مشتری از کیفیت پنل رضایت داشت اما خواستار بررسی باگ اتصال فاکتور قبل از صدور پیش‌فاکتور ماژول تحلیل تماس شد. توافق شد تا اول هفته نتیجه اعلام شود.',
+  relatedBadge: 'ارتقای پنل سازمانی',
+};
+
 export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
   'person-movagher': {
     id: 'person-movagher',
     kind: 'person',
     name: 'خانم موقر',
     subtitle: 'مدیر عملیات و آموزش',
-    companyName: 'آکادمی حسابی',
-    companyRecordId: 'company-hesabi',
+    relatedCompanyIds: ['company-hesabi'],
     statusLabel: 'مشتری فعال',
     statusTone: 'success',
     healthScore: 84,
@@ -83,19 +109,12 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
     owner: 'mona mahmudi',
     phone: '۰۹۱۹۲۶۱۵۲۲۰',
     email: 'movagher@hesabi-academy.ir',
-    lastInteraction: '۲۲ آذر ۱۴۰۵، ۱۴:۰۷',
     createdAt: '۱۴ مهر ۱۴۰۵',
     createdBy: 'mona mahmudi',
     tags: ['نسخه ابری', 'حساب کلیدی', 'تمدید زمستان'],
     fields: [
       { key: 'fullName', label: 'نام و نام خانوادگی', value: 'خانم موقر', editable: true },
       { key: 'phone', label: 'شماره موبایل', value: '۰۹۱۹۲۶۱۵۲۲۰', editable: true, isPhone: true },
-      {
-        key: 'company',
-        label: 'سازمان',
-        value: 'آکادمی حسابی',
-        isLinkToRecordId: 'company-hesabi',
-      },
       { key: 'role', label: 'سمت سازمانی', value: 'مدیر عملیات و آموزش', editable: true },
       { key: 'edition', label: 'نسخه سرویس', value: 'ابری سازمانی', editable: true, badgeTone: 'primary' },
       { key: 'status', label: 'مرحله چرخه عمر', value: 'مشتری فعال', badgeTone: 'success' },
@@ -206,6 +225,35 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
       },
     ],
     activities: [
+      makeSmsActivity({
+        id: 'sms-demo-confirm',
+        dateGroup: '۲۹ آذر ۱۴۰۵',
+        time: '۱۵:۴۲',
+        actor: 'mona mahmudi',
+        phoneNumber: '۰۹۱۹۲۶۱۵۲۲۰',
+        smsStatus: 'received',
+        body: 'ساعت ۱۰ مناسبه، ممنون. لطفاً همکارهای تیم آموزش رو هم به جلسه دعوت کنید.',
+      }),
+      makeSmsActivity({
+        id: 'sms-demo-invite',
+        dateGroup: '۲۹ آذر ۱۴۰۵',
+        time: '۱۵:۳۵',
+        actor: 'mona mahmudi',
+        phoneNumber: '۰۹۱۹۲۶۱۵۲۲۰',
+        smsProvider: 'مدیانا (خط خدماتی)',
+        smsStatus: 'delivered',
+        body: 'خانم موقر، سلام. فردا ساعت ۱۰ برای مرور گزارش تماس‌های مشاوران فرصت دارید؟ جلسه حدود ۲۰ دقیقه طول می‌کشد.',
+      }),
+      makeSmsActivity({
+        id: 'sms-demo-retry',
+        dateGroup: '۲۷ آذر ۱۴۰۵',
+        time: '۰۹:۲۰',
+        actor: 'علی شیخ‌زاده',
+        phoneNumber: '۰۹۱۹۲۶۱۵۲۲۰',
+        smsProvider: 'کاوه‌نگار',
+        smsStatus: 'failed',
+        body: 'سلام، خروجی اکسل گزارش هفتگی آماده است. برای دریافت فایل به بخش گزارش تماس‌ها مراجعه کنید.',
+      }),
       {
         id: 'act-1',
         type: 'task',
@@ -222,21 +270,17 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
         taskSource: 'تشخیص اقدام پس از تماس (AI)',
         relatedBadge: 'تیکت T-4821',
       },
-      {
-        id: 'act-2',
-        type: 'call',
-        dateGroup: '۲۲ آذر ۱۴۰۵',
-        time: '۱۴:۰۷',
-        title: 'تماس خروجی · پایان‌یافته',
-        actor: 'mona mahmudi',
-        callDirection: 'outbound',
-        callOutcome: 'answered',
-        callDuration: '۰۶:۴۲',
-        phoneNumber: '۰۹۳۰۱۹۴۴۰۶۲',
-        aiCallSummary:
-          'مشتری از کیفیت پنل رضایت داشت اما خواستار بررسی باگ اتصال فاکتور قبل از صدور پیش‌فاکتور ماژول تحلیل تماس شد. توافق شد تا اول هفته نتیجه اعلام شود.',
-        relatedBadge: 'ارتقای پنل سازمانی',
-      },
+      makeSmsActivity({
+        id: 'sms-demo-ticket',
+        dateGroup: '۲۴ آذر ۱۴۰۵',
+        time: '۱۱:۱۰',
+        actor: 'علی شیخ‌زاده',
+        phoneNumber: '۰۹۱۹۲۶۱۵۲۲۰',
+        smsProvider: 'مدیانا (خط خدماتی)',
+        smsStatus: 'delivered',
+        body: 'درخواست شما برای بررسی اتصال فاکتور با کد ۴۸۲۱ ثبت شد. نتیجه را از همین شماره اطلاع می‌دهیم.',
+      }),
+      academyCall,
       {
         id: 'act-4',
         type: 'note',
@@ -294,7 +338,7 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
     kind: 'person',
     name: 'سودا بلیلا',
     subtitle: 'مدیریت مجموعه',
-    companyName: 'مادر و کودک بلیلا',
+    relatedCompanyIds: ['company-balila'],
     statusLabel: 'مشتری فعال',
     statusTone: 'success',
     healthScore: 72,
@@ -303,14 +347,12 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
     owner: 'danial jahani',
     phone: '۰۹۱۴۴۰۳۱۶۳۹',
     email: 'info@balila-kids.ir',
-    lastInteraction: '۲۹ آذر ۱۴۰۵، ۱۰:۱۸',
     createdAt: '۱۹ آبان ۱۴۰۵',
     createdBy: 'mona mahmudi',
     tags: ['نسخه ابری', 'پنل جدید'],
     fields: [
       { key: 'fullName', label: 'نام و نام خانوادگی', value: 'سودا بلیلا', editable: true },
       { key: 'phone', label: 'شماره تلفن', value: '۰۹۱۴۴۰۳۱۶۳۹', editable: true, isPhone: true },
-      { key: 'company', label: 'شرکت', value: 'مادر و کودک بلیلا', editable: true },
       { key: 'status', label: 'وضعیت', value: 'ثبت', badgeTone: 'neutral' },
       { key: 'edition', label: 'نسخه', value: 'ابری', editable: true, badgeTone: 'primary' },
       { key: 'source', label: 'منبع آشنایی', value: 'کمپین اینستاگرام', editable: true },
@@ -387,7 +429,6 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
     owner: 'mona mahmudi',
     phone: '۰۲۱-۸۸۷۴۱۲۰۰',
     email: 'office@hesabi-academy.ir',
-    lastInteraction: '۲۲ آذر ۱۴۰۵، ۱۴:۰۷',
     createdAt: '۱۰ مهر ۱۴۰۵',
     createdBy: 'mona mahmudi',
     tags: ['آموزش آنلاین', 'حساب سازمانی', 'نسخه ابری'],
@@ -400,14 +441,6 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
       { key: 'city', label: 'شهر', value: 'تهران', editable: true },
     ],
     linkedContacts: [
-      {
-        id: 'lc-1',
-        name: 'خانم موقر',
-        role: 'مدیر عملیات و آموزش',
-        phone: '۰۹۱۹۲۶۱۵۲۲۰',
-        isPrimary: true,
-        recordId: 'person-movagher',
-      },
       {
         id: 'lc-2',
         name: 'مهندس رضایی',
@@ -517,6 +550,7 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
         taskDue: 'امروز · ۳۰ آذر',
         relatedBadge: 'خانم موقر',
       },
+      academyCall,
       {
         id: 'act-c3',
         type: 'note',

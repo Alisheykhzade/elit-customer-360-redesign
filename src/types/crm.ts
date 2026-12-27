@@ -47,6 +47,8 @@ export interface ActivityItem {
   body?: string;
   actor: string;
   pinned?: boolean;
+  smsStatus?: 'received' | 'delivered' | 'failed';
+  smsProvider?: string;
   // Call specifics
   callDirection?: 'inbound' | 'outbound';
   callOutcome?: 'answered' | 'missed' | 'voicemail';
@@ -135,7 +137,7 @@ export interface CustomerRecord {
   name: string;
   subtitle?: string;
   companyName?: string;
-  companyRecordId?: string;
+  relatedCompanyIds?: string[];
   statusLabel: string;
   statusTone: 'success' | 'primary' | 'warning';
   healthScore: number;
@@ -144,7 +146,6 @@ export interface CustomerRecord {
   owner: string;
   phone: string;
   email?: string;
-  lastInteraction: string;
   createdAt: string;
   createdBy: string;
   tags: string[];

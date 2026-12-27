@@ -129,7 +129,8 @@ export function ElitFilterPills<T extends string>({
             key={item.id}
             type="button"
             onClick={() => onChange(item.id)}
-            className={`min-h-[34px] px-3.5 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors inline-flex items-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-[#2447D8] ${
+            aria-pressed={active}
+            className={`min-h-[34px] px-3.5 @max-[760px]:px-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors inline-flex items-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-[#2447D8] ${
               active
                 ? 'bg-[#2447D8] text-white'
                 : 'bg-transparent text-[#4B5563] hover:bg-[#F0F3FF] hover:text-[#142033]'
