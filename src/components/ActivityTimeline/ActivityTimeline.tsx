@@ -22,12 +22,10 @@ import {
 } from '../ui/ElitPrimitives';
 import { toPersianDigits } from '../../utils/format';
 
-export type TimelineFilter = 'all' | 'call' | 'sms' | 'task' | 'note' | 'system';
+type TimelineFilter = 'all' | 'call' | 'sms' | 'task' | 'note' | 'system';
 
 interface ActivityTimelineProps {
   activities: ActivityItem[];
-  activeFilter: TimelineFilter;
-  onFilterChange: (filter: TimelineFilter) => void;
   onComposeMessage: () => void;
   onChangeTaskStatus: (activityId: string, statusId: string) => void;
 }
@@ -105,11 +103,10 @@ function mapStatusTone(tone?: ActivityItem['statusTone']): ElitBadgeTone {
 
 export function ActivityTimeline({
   activities,
-  activeFilter,
-  onFilterChange,
   onComposeMessage,
   onChangeTaskStatus,
 }: ActivityTimelineProps) {
+  const [activeFilter, setActiveFilter] = useState<TimelineFilter | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
@@ -148,8 +145,9 @@ export function ActivityTimeline({
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    if (!activeFilter && !q) return null;
     return visibleActivities.filter((item) => {
-      if (!matchesFilter(item.type, activeFilter)) return false;
+      if (activeFilter && !matchesFilter(item.type, activeFilter)) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -171,7 +169,10 @@ export function ActivityTimeline({
           ariaLabel="نوع تعامل"
           items={filterItems}
           value={activeFilter}
-          onChange={onFilterChange}
+          onChange={(filter) => {
+            setActiveFilter(activeFilter === filter ? null : filter);
+            setExpandedRowId(null);
+          }}
         />
 
         <ElitSearchInput
@@ -184,7 +185,7 @@ export function ActivityTimeline({
       </div>
 
       {/* Clean Single-Source-of-Truth Structured Activity Table */}
-      {showingMessages && counts.sms === 0 && !searchQuery.trim() ? (
+      {filtered === null ? null : showingMessages && counts.sms === 0 && !searchQuery.trim() ? (
         <div className="flex flex-col items-center gap-3 rounded-[10px] border border-dashed border-[#E5E5E5] py-10">
           <p className="text-[14px] text-[#6E7480]">هنوز پیامی برای این پرونده ثبت نشده است.</p>
           <ElitButton variant="soft" size="sm" onClick={onComposeMessage} aria-haspopup="dialog">

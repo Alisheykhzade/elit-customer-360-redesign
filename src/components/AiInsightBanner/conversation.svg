@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="96" viewBox="0 0 104 96" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="0" x2=".95" y1=".1" y2=".84">
+      <stop stop-color="#DDF5FF"/><stop offset=".62" stop-color="#9ACBFF"/><stop offset="1" stop-color="#708DF7"/>
+    </linearGradient>
+    <linearGradient id="ink" x1=".1" x2=".9" y1="0" y2="1">
+      <stop stop-color="#9681FF"/><stop offset=".42" stop-color="#585CF4"/><stop offset="1" stop-color="#183DC9"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".45" x2=".6" y1="0" y2="1">
+      <stop stop-color="white" stop-opacity=".85"/><stop offset="1" stop-color="#B8CBFF" stop-opacity=".1"/>
+    </linearGradient>
+    <filter id="shadow" x="-35%" y="-35%" width="180%" height="190%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#2950C8" flood-opacity=".23"/>
+    </filter>
+    <path id="bubble" d="M17 0h24q17 0 17 17v12q0 17-17 17H24L12 54q-3 2-3-2V44Q0 41 0 29V17Q0 0 17 0Z"/>
+    <path id="star" d="M0-15C2-5 5-2 15 0 5 2 2 5 0 15-2 5-5 2-15 0-5-2-2-5 0-15Z"/>
+  </defs>
+  <g transform="translate(88 16) rotate(12) scale(-.91 .91)">
+    <use href="#bubble" fill="url(#glass)" stroke="#fff" stroke-width="1.5"/>
+    <path d="M13 14h25M13 22h15" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <g transform="translate(15 31) rotate(-8)" filter="url(#shadow)">
+    <use href="#bubble" fill="url(#ink)" stroke="url(#edge)" stroke-width="1.5"/>
+    <use href="#star" x="28" y="24" fill="#fff"/>
+    <use href="#star" transform="translate(41 12) scale(.38)" fill="#fff"/>
+  </g>
+  <use href="#star" transform="translate(23 16) scale(.63)" fill="#5C6FF3"/>
+  <use href="#star" transform="translate(86 72) scale(.46)" fill="#7B8AF9"/>
+</svg>

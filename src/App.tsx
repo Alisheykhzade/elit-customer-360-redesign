@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import { Sidebar } from './components/AppShell/Sidebar';
 import { TopBar } from './components/AppShell/TopBar';
 import {
@@ -7,10 +7,7 @@ import {
 } from './components/CustomerHeader/CustomerHeader';
 import { ProfileSidebar } from './components/ProfileSidebar/ProfileSidebar';
 import { AiInsightBanner } from './components/AiInsightBanner/AiInsightBanner';
-import {
-  ActivityTimeline,
-  type TimelineFilter,
-} from './components/ActivityTimeline/ActivityTimeline';
+import { ActivityTimeline } from './components/ActivityTimeline/ActivityTimeline';
 import { DealsPipeline } from './components/DealsPipeline/DealsPipeline';
 import { InvoicesTab, TicketsTab, FilesTab } from './components/TabViews/SecondaryTabs';
 import { InvoiceCreateView } from './components/Invoices/InvoiceCreateView';
@@ -55,11 +52,10 @@ export function App() {
   const [creatingInvoice, setCreatingInvoice] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // Modals & Timeline state
+  // Modals
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [showCompanies, setShowCompanies] = useState(false);
   const [modalPrefill, setModalPrefill] = useState('');
-  const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>('all');
 
   // AI & Call state
   const [generatingAi, setGeneratingAi] = useState(false);
@@ -128,7 +124,6 @@ export function App() {
     setActiveId(id);
     setActiveTab('overview');
     setCreatingInvoice(false);
-    setTimelineFilter('all');
     setGeneratingAi(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -591,7 +586,7 @@ export function App() {
               <div className="flex-1 px-6 lg:px-8 py-5">
                 <div className="w-full space-y-4">
                   {activeTab === 'overview' && (
-                    <>
+                    <Fragment key={customer.id}>
                       <AiInsightBanner
                         insight={customer.aiInsight}
                         isGenerating={generatingAi}
@@ -601,12 +596,10 @@ export function App() {
 
                       <ActivityTimeline
                         activities={customer.activities}
-                        activeFilter={timelineFilter}
-                        onFilterChange={setTimelineFilter}
                         onComposeMessage={() => openModal('sms')}
                         onChangeTaskStatus={handleChangeTaskStatus}
                       />
-                    </>
+                    </Fragment>
                   )}
 
                   {activeTab === 'deals' && (

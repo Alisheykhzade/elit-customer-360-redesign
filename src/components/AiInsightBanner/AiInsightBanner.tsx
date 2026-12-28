@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { Sparkles, ChevronDown, ChevronUp, RefreshCw, ArrowLeft } from 'lucide-react';
+import {
+  ArrowLeft, ChevronDown, ChevronUp, ListChecks, LoaderCircle, RefreshCw, Sparkles, TriangleAlert,
+} from 'lucide-react';
 import type { AIInsight } from '../../types/crm';
 import { ElitButton } from '../ui/ElitPrimitives';
+
+const conversation = new URL('./conversation.svg', import.meta.url).href;
 
 interface AiInsightBannerProps {
   insight: AIInsight | null;
@@ -17,134 +21,109 @@ export function AiInsightBanner({
   onExecuteNextAction,
 }: AiInsightBannerProps) {
   const [expanded, setExpanded] = useState(true);
+  const generate = () => {
+    setExpanded(true);
+    onGenerate();
+  };
 
-  if (isGenerating) {
-    return (
-      <section
-        role="status"
-        aria-busy="true"
-        className="rounded-[10px] border border-[#D5DFFF] bg-[#F8FAFF] p-4 space-y-2.5"
-      >
-        <div className="flex items-center gap-2 text-[14px] font-semibold text-[#2447D8]">
-          <Sparkles className="w-4 h-4 animate-pulse shrink-0" />
-          <span>در حال تولید تحلیل هوشمند مشتری…</span>
-        </div>
-        <div className="space-y-2 animate-pulse">
-          <div className="h-3 bg-[#E4E8FF] rounded w-4/5" />
-          <div className="h-3 bg-[#EEF2FF] rounded w-3/5" />
-        </div>
-      </section>
-    );
-  }
-
-  /* Quiet Single-Line "Not Yet Generated" Strip */
-  if (!insight) {
-    return (
-      <section
-        aria-label="تحلیل هوشمند مشتری"
-        className="rounded-[10px] border border-dashed border-[#D5D9E5] bg-[#FAFBFD] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Sparkles className="w-4 h-4 text-[#2447D8] shrink-0" />
-          <p className="text-[13px] text-[#4B5563]">
-            <strong className="font-semibold text-[#142033] me-1.5">تحلیل هوشمند:</strong>
-            هنوز برای این پرونده تولید نشده است.
-          </p>
-        </div>
-
-        <ElitButton
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setExpanded(true);
-            onGenerate();
-          }}
-          className="text-[#2447D8] border-[#D5DFFF] hover:bg-[#F0F3FF] shrink-0"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>تولید تحلیل</span>
-        </ElitButton>
-      </section>
-    );
-  }
-
-  /* Generated AI Insight State */
   return (
     <section
       aria-label="تحلیل هوشمند مشتری"
-      className="rounded-[10px] bg-[#F8FAFF] border border-[#D5DFFF] overflow-hidden"
+      aria-busy={isGenerating}
+      className="@container overflow-hidden rounded-[14px] border border-[#D5DFFF] bg-white shadow-[0_3px_12px_#2447D80A]"
     >
-      <div className="px-5 py-3 flex items-center justify-between gap-3 bg-[#F0F3FF]/60 border-b border-[#E3EAFF]">
-        <div className="flex items-center gap-2 min-w-0">
-          <Sparkles className="w-4 h-4 text-[#2447D8] shrink-0" />
-          <h3 className="text-[14px] font-semibold text-[#142033]">تحلیل هوشمند مشتری</h3>
-          <span className="text-[12.5px] text-[#6E7480]">· {insight.generatedAt}</span>
+      <div
+        className="flex flex-col gap-3 p-4 @min-[520px]:flex-row @min-[520px]:items-center @min-[520px]:justify-between @min-[620px]:px-6"
+        style={{
+          background: 'radial-gradient(ellipse 180px 125% at 92% 70%, #DDE6FF, transparent), linear-gradient(105deg, #EEF1FF, #FAFBFF 53%, #F2F6FF)',
+        }}
+      >
+        <div className="flex items-center gap-3 @min-[620px]:gap-4">
+          <img
+            alt=""
+            src={conversation}
+            className={`shrink-0 ${insight ? 'w-12' : 'w-16 @min-[620px]:w-[84px]'} ${isGenerating ? 'motion-safe:animate-pulse' : ''}`}
+          />
+          <div>
+            <h2 className="text-[16px] font-bold leading-7 text-[#182D6C] @min-[620px]:text-[18px]">
+              تحلیل هوشمند مشتری
+            </h2>
+            <p role="status" className="mt-1 text-[13px] leading-6 text-elit-ink-secondary">
+              {isGenerating
+                ? 'در حال بررسی تعاملات مشتری…'
+                : insight
+                  ? `آخرین به‌روزرسانی · ${insight.generatedAt}`
+                  : 'خلاصهٔ تعاملات، ریسک‌ها و پیشنهاد پیگیری بعدی را ببینید.'}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onGenerate}
-            className="text-[12.5px] text-[#4B5563] hover:text-[#2447D8] inline-flex items-center gap-1 px-2 py-1 rounded-[6px] hover:bg-white/80 transition-colors"
+        {insight ? (
+          <div className="flex shrink-0 items-center gap-1 self-end @min-[520px]:self-center">
+            <ElitButton variant="ghost" size="sm" onClick={generate} disabled={isGenerating}>
+              <RefreshCw className={`size-3.5 ${isGenerating ? 'motion-safe:animate-spin' : ''}`} />
+              به‌روزرسانی
+            </ElitButton>
+            <ElitButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setExpanded(!expanded)}
+              aria-expanded={expanded}
+            >
+              {expanded ? 'جمع کردن' : 'نمایش'}
+              {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </ElitButton>
+          </div>
+        ) : (
+          <ElitButton
+            variant="primary"
+            onClick={generate}
+            disabled={isGenerating}
+            className="shrink-0 shadow-[0_4px_10px_#2447D826] disabled:cursor-wait"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>به‌روزرسانی</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            className="text-[12.5px] text-[#4B5563] hover:text-[#142033] inline-flex items-center gap-1 px-2 py-1 rounded-[6px] hover:bg-white/80 transition-colors"
-          >
-            <span>{expanded ? 'جمع کردن' : 'نمایش'}</span>
-            {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-        </div>
+            {isGenerating ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <Sparkles className="size-4" />}
+            {isGenerating ? 'در حال تحلیل' : 'تولید تحلیل'}
+          </ElitButton>
+        )}
       </div>
 
-      {expanded && (
-        <div className="px-5 py-4 space-y-4 text-[14px]">
-          <p className="text-[#142033] leading-7">{insight.summary}</p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-[8px] bg-white border border-[#E5E5E5] p-3.5 space-y-1.5">
-              <p className="text-[12.5px] font-semibold text-[#142033]">تعهدات و نیازهای باز</p>
-              <ul className="space-y-1.5 text-[#4B5563] text-[13.5px]">
-                {insight.commitments.map((item, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#2447D8] mt-2 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-[8px] bg-white border border-amber-200 p-3.5 space-y-1.5">
-              <p className="text-[12.5px] font-semibold text-amber-800">ریسک‌ها و نکات حساس</p>
-              <ul className="space-y-1.5 text-[#4B5563] text-[13.5px]">
-                {insight.risks.map((risk, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-2 shrink-0" />
-                    <span>{risk}</span>
-                  </li>
-                ))}
-              </ul>
+      {insight && expanded && (
+        <div className="border-t border-[#E3EAFF]">
+          <div className="space-y-4 p-4 @min-[620px]:px-6">
+            <p className="text-[14px] leading-7 text-elit-ink">{insight.summary}</p>
+            <div className="grid gap-5 border-t border-[#ECEEF4] pt-4 @min-[580px]:grid-cols-2">
+              <div>
+                <h3 className="flex items-center gap-2 text-[13.5px] font-semibold text-elit-ink">
+                  <ListChecks className="size-4 text-elit-primary" />
+                  تعهدات و نیازهای باز
+                </h3>
+                <ul className="mt-2 list-disc space-y-1.5 ps-4 text-[13px] leading-6 text-elit-ink-secondary marker:text-elit-primary">
+                  {insight.commitments.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+              <div className="@min-[580px]:border-s @min-[580px]:border-[#ECEEF4] @min-[580px]:ps-5">
+                <h3 className="flex items-center gap-2 text-[13.5px] font-semibold text-elit-ink">
+                  <TriangleAlert className="size-4 text-amber-600" />
+                  ریسک‌ها و نکات حساس
+                </h3>
+                <ul className="mt-2 list-disc space-y-1.5 ps-4 text-[13px] leading-6 text-elit-ink-secondary marker:text-amber-500">
+                  {insight.risks.map((risk) => <li key={risk}>{risk}</li>)}
+                </ul>
+              </div>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E3EAFF]">
-            <div className="text-[13.5px] text-[#4B5563]">
-              <span className="font-semibold text-[#2447D8] me-1.5">بهترین اقدام بعدی:</span>
-              <span>{insight.nextAction.detail}</span>
+          <div className="flex flex-col gap-3 border-t border-[#E3EAFF] bg-[#F8FAFF] px-4 py-3 @min-[580px]:flex-row @min-[580px]:items-center @min-[620px]:px-6">
+            <div className="flex-1 text-[13px] leading-6 text-elit-ink-secondary">
+              <h3 className="font-semibold text-elit-primary">اقدام پیشنهادی</h3>
+              <p>{insight.nextAction.detail}</p>
             </div>
-
             <ElitButton
               variant="primary"
               size="sm"
               onClick={() => onExecuteNextAction(insight.nextAction)}
             >
-              <span>{insight.nextAction.label}</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              {insight.nextAction.label}
+              <ArrowLeft className="size-3.5" />
             </ElitButton>
           </div>
         </div>

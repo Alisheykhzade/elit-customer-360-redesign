@@ -109,7 +109,7 @@ export function ElitTabs<T extends string>({
 /* Elit Filter Bar — exact match to Elit's "نوع تعامل" primary-blue active pill filter */
 interface ElitFilterPillsProps<T extends string> {
   items: Array<ElitTabItem<T>>;
-  value: T;
+  value: T | null;
   onChange: (id: T) => void;
   ariaLabel?: string;
 }
