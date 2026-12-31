@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import {
+  Plus,
+  Paperclip,
   FileText,
   Image as ImageIcon,
   CheckCircle2,
@@ -11,24 +13,32 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import type { AttachmentItem, InvoiceItem, TicketItem } from '../../types/crm';
-import { ElitBadge, ElitButton, ElitCard } from '../ui/ElitPrimitives';
-import { formatRial, toPersianDigits } from '../../utils/format';
+import { ElitBadge, ElitButton, ElitCard, ElitCreateButton } from '../ui/ElitPrimitives';
+import { formatRial, responseTime, toPersianDigits } from '../../utils/format';
 
 /* 1. Invoices Tab — Amounts in Rials + Status Lifecycle Actions */
 export function InvoicesTab({
+  onCreate,
   invoices,
   onChangeInvoiceStatus,
 }: {
+  onCreate: () => void;
   invoices: InvoiceItem[];
   onChangeInvoiceStatus: (invoiceId: string, status: InvoiceItem['status']) => void;
 }) {
   return (
     <section className="space-y-4">
-      <div>
-        <h3 className="text-[17px] font-semibold text-[#142033]">فاکتورها و وضعیت مالی</h3>
-        <p className="text-[13.5px] text-[#6E7480] mt-0.5">
-          {toPersianDigits(invoices.length)} فاکتور ثبت‌شده · مبالغ به ریال
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-[17px] font-semibold text-[#142033]">فاکتورها و وضعیت مالی</h3>
+          <p className="text-[13.5px] text-[#6E7480] mt-0.5">
+            {toPersianDigits(invoices.length)} فاکتور ثبت‌شده · مبالغ به ریال
+          </p>
+        </div>
+        <ElitCreateButton onClick={onCreate}>
+          <Plus className="size-4" />
+          صدور فاکتور
+        </ElitCreateButton>
       </div>
 
       {invoices.length === 0 ? (
@@ -128,19 +138,27 @@ export function InvoicesTab({
 
 /* 2. Tickets Tab — Open/Close/Reopen Lifecycle Actions */
 export function TicketsTab({
+  onCreate,
   tickets,
   onChangeTicketStatus,
 }: {
+  onCreate: () => void;
   tickets: TicketItem[];
   onChangeTicketStatus: (ticketId: string, status: TicketItem['status']) => void;
 }) {
   return (
     <section className="space-y-4">
-      <div>
-        <h3 className="text-[17px] font-semibold text-[#142033]">تیکت‌های پشتیبانی</h3>
-        <p className="text-[13.5px] text-[#6E7480] mt-0.5">
-          {toPersianDigits(tickets.length)} تیکت در پرونده
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-[17px] font-semibold text-[#142033]">تیکت‌های پشتیبانی</h3>
+          <p className="text-[13.5px] text-[#6E7480] mt-0.5">
+            {toPersianDigits(tickets.length)} تیکت در پرونده
+          </p>
+        </div>
+        <ElitCreateButton onClick={onCreate}>
+          <Plus className="size-4" />
+          تیکت جدید
+        </ElitCreateButton>
       </div>
 
       {tickets.length === 0 ? (
@@ -176,8 +194,8 @@ export function TicketsTab({
                       </ElitBadge>
                     </td>
                     <td className="py-3.5 px-4 text-[13px]">
-                      {tkt.status === 'open' && tkt.slaRemaining ? (
-                        <span className="text-rose-700 font-medium">{tkt.slaRemaining}</span>
+                      {tkt.status === 'open' && tkt.responseMinutes != null ? (
+                        <span className="text-rose-700 font-medium">{responseTime(tkt.responseMinutes)}</span>
                       ) : (
                         <span className="text-[#6E7480]">بدون مهلت</span>
                       )}
@@ -219,10 +237,12 @@ export function TicketsTab({
 
 /* 3. Files Tab — Preview Modal, Real Download, and Delete */
 export function FilesTab({
+  onUpload,
   attachments,
   onDeleteAttachment,
   onShowToast,
 }: {
+  onUpload: () => void;
   attachments: AttachmentItem[];
   onDeleteAttachment: (attachmentId: string) => void;
   onShowToast: (msg: string) => void;
@@ -247,11 +267,17 @@ export function FilesTab({
 
   return (
     <section className="space-y-4">
-      <div>
-        <h3 className="text-[17px] font-semibold text-[#142033]">پیوست‌ها و اسناد</h3>
-        <p className="text-[13.5px] text-[#6E7480] mt-0.5">
-          {toPersianDigits(attachments.length)} فایل پیوست‌شده
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-[17px] font-semibold text-[#142033]">پیوست‌ها و اسناد</h3>
+          <p className="text-[13.5px] text-[#6E7480] mt-0.5">
+            {toPersianDigits(attachments.length)} فایل پیوست‌شده
+          </p>
+        </div>
+        <ElitCreateButton onClick={onUpload}>
+          <Paperclip className="size-4" />
+          افزودن فایل
+        </ElitCreateButton>
       </div>
 
       {attachments.length === 0 ? (

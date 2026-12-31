@@ -1,5 +1,15 @@
 import { makeSmsActivity } from '../utils/sms';
-import type { ActivityItem, CustomerRecord, PipelineStage, TaskStatusOption } from '../types/crm';
+import type { ActivityItem, CustomerRecord, LifecycleStageOption, PipelineStage, TaskStatusOption } from '../types/crm';
+
+// Jalali date of the simulated CRM snapshot, shared by the sample task dates.
+export const DEMO_TODAY = 14050930;
+
+export const LIFECYCLE_STAGES: LifecycleStageOption[] = [
+  { id: 'lead', label: 'سرنخ', tone: 'neutral' },
+  { id: 'negotiating', label: 'در حال مذاکره', tone: 'primary' },
+  { id: 'active', label: 'مشتری فعال', tone: 'success' },
+  { id: 'inactive', label: 'مشتری غیرفعال', tone: 'warning' },
+];
 
 export const TASK_STATUSES: TaskStatusOption[] = [
   { id: 'pending', label: 'در انتظار بررسی', tone: 'neutral' },
@@ -144,6 +154,7 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
     deals: [
       {
         id: 'deal-1',
+        blockedByTicketId: 'tkt-1',
         title: 'ارتقای پنل سازمانی و ماژول تحلیل تماس هوشمند',
         amount: 125_000_000,
         stageId: 'stage-60',
@@ -191,7 +202,7 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
         status: 'open',
         priority: 'high',
         updatedAt: '۳ ساعت پیش',
-        slaRemaining: '۲ ساعت و ۱۵ دقیقه تا SLA',
+        responseMinutes: 135,
       },
       {
         id: 'tkt-2',
@@ -256,6 +267,7 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
       }),
       {
         id: 'act-1',
+        relatedTicketId: 'tkt-1',
         type: 'task',
         dateGroup: '۲۵ آذر ۱۴۰۵',
         time: '۱۱:۴۵',
@@ -521,7 +533,7 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
         status: 'open',
         priority: 'high',
         updatedAt: '۳ ساعت پیش',
-        slaRemaining: '۲ ساعت و ۱۵ دقیقه تا SLA',
+        responseMinutes: 135,
       },
     ],
     attachments: [
@@ -537,6 +549,7 @@ export const INITIAL_CUSTOMERS: Record<string, CustomerRecord> = {
     activities: [
       {
         id: 'act-c1',
+        relatedTicketId: 'tkt-c1',
         type: 'task',
         dateGroup: '۲۵ آذر ۱۴۰۵',
         time: '۱۱:۴۵',

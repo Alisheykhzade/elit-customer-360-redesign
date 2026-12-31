@@ -783,7 +783,7 @@ function TicketModal({
             status: 'open',
             priority: 'high',
             updatedAt: 'هم‌اکنون',
-            slaRemaining: '۴ ساعت تا SLA',
+            responseMinutes: 240,
           });
         }}
         className="space-y-4"

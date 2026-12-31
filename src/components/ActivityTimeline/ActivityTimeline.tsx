@@ -7,52 +7,33 @@ import {
   ClipboardList,
   MessageSquare,
   Settings2,
+  NotebookPen,
+  ListPlus,
+  MessageSquarePlus,
   Sparkles,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import type { ActivityItem, ActivityType } from '../../types/crm';
+import type { ActivityItem } from '../../types/crm';
 import { TASK_STATUSES } from '../../data/mockCustomers';
 import {
   ElitBadge,
-  ElitButton,
-  ElitFilterPills,
+  ElitCreateButton,
   ElitSearchInput,
   type ElitBadgeTone,
 } from '../ui/ElitPrimitives';
 import { toPersianDigits } from '../../utils/format';
-
-type TimelineFilter = 'all' | 'call' | 'sms' | 'task' | 'note' | 'system';
+import { interactionType, type InteractionTab } from '../../utils/workspaceTabs';
 
 interface ActivityTimelineProps {
   activities: ActivityItem[];
-  onComposeMessage: () => void;
+  activeFilter: InteractionTab | null;
+  onOpenModal: (type: 'note' | 'task' | 'sms') => void;
   onChangeTaskStatus: (activityId: string, statusId: string) => void;
 }
 
 const timelineColumns =
   '@min-[500px]:grid-cols-[100px_minmax(0,1fr)_124px_24px] @min-[640px]:grid-cols-[108px_minmax(0,1fr)_120px_142px_28px]';
-
-const FILTER_DEFS: Array<{ id: TimelineFilter; label: string }> = [
-  { id: 'all', label: 'همه' },
-  { id: 'call', label: 'تماس‌ها' },
-  { id: 'sms', label: 'پیام‌ها' },
-  { id: 'task', label: 'کارها' },
-  { id: 'note', label: 'یادداشت‌ها' },
-  { id: 'system', label: 'سیستمی' },
-];
-
-function isTimelineInteraction(type: ActivityType): boolean {
-  // Invoices & Tickets live exclusively in their own tabs — never duplicate them here
-  return type !== 'invoice' && type !== 'ticket';
-}
-
-function matchesFilter(type: ActivityType, filter: TimelineFilter): boolean {
-  if (!isTimelineInteraction(type)) return false;
-  if (filter === 'all') return true;
-  if (filter === 'call') return type === 'call' || type === 'call_cluster';
-  return type === filter;
-}
 
 function getShortDate(dateGroup: string): string {
   if (dateGroup.startsWith('امروز')) return 'امروز';
@@ -103,51 +84,19 @@ function mapStatusTone(tone?: ActivityItem['statusTone']): ElitBadgeTone {
 
 export function ActivityTimeline({
   activities,
-  onComposeMessage,
+  activeFilter,
+  onOpenModal,
   onChangeTaskStatus,
 }: ActivityTimelineProps) {
-  const [activeFilter, setActiveFilter] = useState<TimelineFilter | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
-
-  const visibleActivities = useMemo(
-    () => activities.filter((a) => isTimelineInteraction(a.type)),
-    [activities]
-  );
-
-  const counts = useMemo(() => {
-    const map: Record<TimelineFilter, number> = {
-      all: visibleActivities.length,
-      call: 0,
-      sms: 0,
-      task: 0,
-      note: 0,
-      system: 0,
-    };
-    for (const item of visibleActivities) {
-      if (item.type === 'call' || item.type === 'call_cluster') map.call += 1;
-      else if (item.type in map) map[item.type as TimelineFilter] += 1;
-    }
-    return map;
-  }, [visibleActivities]);
-
-  const filterItems = useMemo(
-    () =>
-      FILTER_DEFS.filter(
-        (f) => (f.id !== 'call' && f.id !== 'note') || counts[f.id] > 0
-      ).map((f) => ({
-        id: f.id,
-        label: f.label,
-        count: counts[f.id],
-      })),
-    [counts]
-  );
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!activeFilter && !q) return null;
-    return visibleActivities.filter((item) => {
-      if (activeFilter && !matchesFilter(item.type, activeFilter)) return false;
+    return activities.filter((item) => {
+      const type = interactionType(item.type);
+      if (!type || (activeFilter && type !== activeFilter)) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -156,46 +105,52 @@ export function ActivityTimeline({
         item.actor.toLowerCase().includes(q)
       );
     });
-  }, [visibleActivities, activeFilter, searchQuery]);
+  }, [activities, activeFilter, searchQuery]);
 
   const showingMessages = activeFilter === 'sms';
+  const showQuickActions = activeFilter === null;
   const searchLabel = showingMessages ? 'جستجو در پیام‌ها' : 'جستجو در تعاملات';
 
   return (
     <section id="activity-timeline" aria-label="تاریخچه تعاملات" className="@container space-y-3.5">
-      {/* Single Clean Toolbar Row: Filters + Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ElitFilterPills
-          ariaLabel="نوع تعامل"
-          items={filterItems}
-          value={activeFilter}
-          onChange={(filter) => {
-            setActiveFilter(activeFilter === filter ? null : filter);
-            setExpandedRowId(null);
-          }}
-        />
-
         <ElitSearchInput
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={`${searchLabel}…`}
           ariaLabel={searchLabel}
-          className="w-full @min-[620px]:w-44 @min-[760px]:w-56"
+          className="w-full @min-[520px]:w-44 @min-[620px]:w-56"
         />
+        {activeFilter !== 'system' && activeFilter !== 'call' && (
+          <div role="group" aria-label="عملیات تعاملات" className="ms-auto flex flex-wrap items-center justify-end gap-2 @max-[300px]:gap-1">
+            {(showQuickActions || activeFilter === 'task') && (
+              <ElitCreateButton secondary={showQuickActions} onClick={() => onOpenModal('task')}>
+                <ListPlus className="size-4" />
+                کار جدید
+              </ElitCreateButton>
+            )}
+            {(showQuickActions || activeFilter === 'note') && (
+              <ElitCreateButton onClick={() => onOpenModal('note')}>
+                <NotebookPen className="size-4" />
+                <span>یادداشت<span className={showQuickActions ? '@max-[300px]:sr-only' : ''}> جدید</span></span>
+              </ElitCreateButton>
+            )}
+            {showingMessages && (
+              <ElitCreateButton onClick={() => onOpenModal('sms')}>
+                <MessageSquarePlus className="size-4" />
+                نوشتن پیام
+              </ElitCreateButton>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Clean Single-Source-of-Truth Structured Activity Table */}
-      {filtered === null ? null : showingMessages && counts.sms === 0 && !searchQuery.trim() ? (
-        <div className="flex flex-col items-center gap-3 rounded-[10px] border border-dashed border-[#E5E5E5] py-10">
-          <p className="text-[14px] text-[#6E7480]">هنوز پیامی برای این پرونده ثبت نشده است.</p>
-          <ElitButton variant="soft" size="sm" onClick={onComposeMessage} aria-haspopup="dialog">
-            <MessageSquare className="size-4" />
-            نوشتن پیام
-          </ElitButton>
-        </div>
-      ) : filtered.length === 0 ? (
+      {filtered === null ? null : filtered.length === 0 ? (
         <div className="py-12 text-center text-[14px] text-[#6E7480] rounded-[10px] border border-dashed border-[#E5E5E5]">
-          {showingMessages ? 'پیامی با این عبارت پیدا نشد.' : 'تعاملی با این فیلتر یافت نشد.'}
+          {showingMessages
+            ? searchQuery.trim() ? 'پیامی با این عبارت پیدا نشد.' : 'هنوز پیامی برای این پرونده ثبت نشده است.'
+            : 'تعاملی با این فیلتر یافت نشد.'}
         </div>
       ) : (
         <div className="rounded-[10px] border border-[#E5E5E5] bg-white overflow-hidden">

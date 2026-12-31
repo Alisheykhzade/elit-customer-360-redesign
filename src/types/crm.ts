@@ -36,6 +36,7 @@ export interface Deal {
   expectedClose: string;
   updatedAt: string;
   productTag?: string;
+  blockedByTicketId?: string;
 }
 
 export interface ActivityItem {
@@ -60,6 +61,7 @@ export interface ActivityItem {
   taskStatusId?: string;
   taskPriority?: 'high' | 'medium' | 'low';
   taskDue?: string;
+  relatedTicketId?: string;
   taskSource?: string;
   // Related entity badge
   relatedBadge?: string;
@@ -85,7 +87,7 @@ export interface TicketItem {
   status: 'open' | 'pending' | 'resolved';
   priority: 'high' | 'medium' | 'low';
   updatedAt: string;
-  slaRemaining?: string;
+  responseMinutes?: number; // Remaining at the last CRM refresh
 }
 
 export interface AttachmentItem {
@@ -131,6 +133,12 @@ export interface CustomerField {
   badgeTone?: 'primary' | 'success' | 'neutral';
 }
 
+export interface LifecycleStageOption {
+  id: string;
+  label: string;
+  tone: 'success' | 'primary' | 'warning' | 'neutral';
+}
+
 export interface CustomerRecord {
   id: string;
   kind: RecordKind;
@@ -139,7 +147,7 @@ export interface CustomerRecord {
   companyName?: string;
   relatedCompanyIds?: string[];
   statusLabel: string;
-  statusTone: 'success' | 'primary' | 'warning';
+  statusTone: 'success' | 'primary' | 'warning' | 'neutral';
   healthScore: number;
   healthLevel: HealthLevel;
   healthLabel: string;

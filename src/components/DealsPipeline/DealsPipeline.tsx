@@ -1,16 +1,18 @@
-import { Check, Trophy, XCircle, RotateCcw, Calendar, User } from 'lucide-react';
+import { Plus, Check, Trophy, XCircle, RotateCcw, Calendar, User } from 'lucide-react';
 import type { Deal } from '../../types/crm';
 import { PIPELINE_STAGES } from '../../data/mockCustomers';
-import { ElitBadge, ElitButton, ElitCard } from '../ui/ElitPrimitives';
+import { ElitBadge, ElitButton, ElitCard, ElitCreateButton } from '../ui/ElitPrimitives';
 import { formatToman, toPersianDigits } from '../../utils/format';
 
 interface DealsPipelineProps {
+  onCreate: () => void;
   deals: Deal[];
   onMoveStage: (dealId: string, stageId: string) => void;
   onChangeStatus: (dealId: string, status: Deal['status']) => void;
 }
 
 export function DealsPipeline({
+  onCreate,
   deals,
   onMoveStage,
   onChangeStatus,
@@ -20,13 +22,19 @@ export function DealsPipeline({
 
   return (
     <section aria-label="فرصت‌ها و مسیر فروش" className="space-y-5">
-      <div>
-        <h3 className="text-[17px] font-semibold text-[#142033]">فرصت‌ها و مسیر فروش</h3>
-        <p className="text-[13.5px] text-[#6E7480] mt-0.5 tabular-nums">
-          {openDeals.length > 0
-            ? `${toPersianDigits(openDeals.length)} فرصت باز · مجموع ${formatToman(totalOpenAmount)}`
-            : 'فرصت فروش فعالی ثبت نشده است'}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-[17px] font-semibold text-[#142033]">فرصت‌ها و مسیر فروش</h3>
+          <p className="text-[13.5px] text-[#6E7480] mt-0.5 tabular-nums">
+            {openDeals.length > 0
+              ? `${toPersianDigits(openDeals.length)} فرصت باز · مجموع ${formatToman(totalOpenAmount)}`
+              : 'فرصت فروش فعالی ثبت نشده است'}
+          </p>
+        </div>
+        <ElitCreateButton onClick={onCreate}>
+          <Plus className="size-4" />
+          فرصت فروش جدید
+        </ElitCreateButton>
       </div>
 
       {deals.length === 0 ? (

@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
-import { Search } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { toPersianDigits } from '../../utils/format';
 
 /* ============================================================================
@@ -46,6 +47,26 @@ export function ElitButton({
   );
 }
 
+export function ElitCreateButton({ children, onClick, secondary = false }: {
+  children: ReactNode;
+  onClick: () => void;
+  secondary?: boolean;
+}) {
+  return (
+    <ElitButton
+      size="sm"
+      variant={secondary ? 'outline' : 'primary'}
+      onClick={onClick}
+      className={`h-9! rounded-[10px]! @max-[360px]:px-2! @max-[360px]:text-xs! @max-[300px]:gap-1! @max-[300px]:px-1.5! ${secondary
+        ? 'text-elit-ink-secondary! hover:border-elit-primary-tint! hover:bg-elit-primary-soft! hover:text-elit-primary!'
+        : 'bg-linear-to-b from-[#3659EA] to-[#2447D8] shadow-[inset_0_1px_0_#ffffff35,0_2px_4px_#2447D826] hover:from-[#2949D8] hover:to-[#1C39B5]'
+      }`}
+    >
+      {children}
+    </ElitButton>
+  );
+}
+
 /* Elit Segmented Pill Tabs — exact match to Elit's Tickets / WebCall / Dialog Tabs */
 export interface ElitTabItem<T extends string> {
   id: T;
@@ -55,96 +76,119 @@ export interface ElitTabItem<T extends string> {
 
 interface ElitTabsProps<T extends string> {
   items: Array<ElitTabItem<T>>;
-  value: T;
-  onChange: (id: T) => void;
-  ariaLabel?: string;
-  className?: string;
-}
-
-export function ElitTabs<T extends string>({
-  items,
-  value,
-  onChange,
-  ariaLabel,
-  className = '',
-}: ElitTabsProps<T>) {
-  return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 rounded-[10px] border border-[#E5E5E5] bg-[#F5F6F9] p-1 overflow-x-auto max-w-full ${className}`}
-    >
-      {items.map((item) => {
-        const active = item.id === value;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(item.id)}
-            className={`h-[34px] px-3.5 rounded-[8px] text-[13.5px] transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2447D8] ${
-              active
-                ? 'bg-white text-[#2447D8] font-semibold shadow-[0_1px_3px_rgba(20,32,51,0.08)]'
-                : 'bg-transparent text-[#4B5563] font-medium hover:bg-[#F0F3FF]/70 hover:text-[#142033]'
-            }`}
-          >
-            <span>{item.label}</span>
-            {item.count !== undefined && item.count > 0 && (
-              <span
-                className={`text-[12px] px-1.5 py-0.2 rounded-full tabular-nums ${
-                  active ? 'bg-[#F0F3FF] text-[#2447D8]' : 'text-[#6E7480]'
-                }`}
-              >
-                {toPersianDigits(item.count)}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/* Elit Filter Bar — exact match to Elit's "نوع تعامل" primary-blue active pill filter */
-interface ElitFilterPillsProps<T extends string> {
-  items: Array<ElitTabItem<T>>;
   value: T | null;
   onChange: (id: T) => void;
-  ariaLabel?: string;
+  ariaLabel: string;
 }
 
-export function ElitFilterPills<T extends string>({
-  items,
-  value,
-  onChange,
-  ariaLabel,
-}: ElitFilterPillsProps<T>) {
+export function ElitTabs<T extends string>({ items, value, onChange, ariaLabel }: ElitTabsProps<T>) {
+  const frame = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  function updateEdges() {
+    const el = scroller.current!;
+    const distance = Math.abs(el.scrollLeft);
+    setAtStart(distance < 1);
+    setAtEnd(distance + el.clientWidth >= el.scrollWidth - 1);
+  }
+
+  useLayoutEffect(() => {
+    const container = frame.current!;
+    const row = strip.current!;
+    const observer = new ResizeObserver(() => {
+      setOverflow(row.scrollWidth > container.clientWidth - 8);
+      updateEdges();
+    });
+    observer.observe(container);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
+  const tabOrder = items.map(item => item.id).join(',');
+  useLayoutEffect(() => {
+    const active = strip.current?.querySelector('[aria-selected="true"]');
+    if (active && overflow) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    updateEdges();
+  }, [value, overflow, tabOrder]);
+
+  function scroll(direction: number) {
+    const el = scroller.current!;
+    el.scrollBy({
+      left: direction * el.clientWidth * 0.8,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+
+  const arrow = 'grid size-8 shrink-0 place-items-center rounded-lg text-elit-primary hover:bg-white disabled:text-[#C0C6D3] disabled:cursor-default';
+
   return (
-    <div role="group" aria-label={ariaLabel} className="flex flex-wrap items-center gap-1">
-      {items.map((item) => {
-        const active = item.id === value;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onChange(item.id)}
-            aria-pressed={active}
-            className={`min-h-[34px] px-3.5 @max-[760px]:px-2 py-1.5 rounded-[8px] text-[13px] font-medium transition-colors inline-flex items-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-[#2447D8] ${
-              active
-                ? 'bg-[#2447D8] text-white'
-                : 'bg-transparent text-[#4B5563] hover:bg-[#F0F3FF] hover:text-[#142033]'
-            }`}
-          >
-            <span>{item.label}</span>
-            {item.count !== undefined && (
-              <span className={`text-[12px] tabular-nums ${active ? 'opacity-85' : 'text-[#6E7480]'}`}>
-                {toPersianDigits(item.count)}
-              </span>
-            )}
-          </button>
-        );
-      })}
+    <div ref={frame} className="flex items-center rounded-[10px] border border-[#E5E5E5] bg-[#F5F6F9] p-1">
+      {overflow && (
+        <button type="button" aria-label="تب‌های قبلی" className={arrow} disabled={atStart} onClick={() => scroll(1)}>
+          <ChevronRight className="size-4" />
+        </button>
+      )}
+      <div
+        ref={scroller}
+        className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={overflow ? {
+          maskImage: `linear-gradient(to right, ${atEnd ? 'black' : 'transparent'}, black 16px, black calc(100% - 16px), ${atStart ? 'black' : 'transparent'})`,
+        } : undefined}
+        onScroll={updateEdges}
+      >
+        <div
+          ref={strip}
+          role="tablist"
+          aria-label={ariaLabel}
+          className="flex w-max min-w-full items-center gap-0.5"
+          onKeyDown={(event) => {
+            const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+            const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+            const target = {
+              ArrowLeft: (index + 1) % buttons.length,
+              ArrowRight: (index + buttons.length - 1) % buttons.length,
+              Home: 0,
+              End: buttons.length - 1,
+            }[event.key];
+            if (target === undefined) return;
+            event.preventDefault();
+            buttons[target].focus();
+          }}
+        >
+          {items.map((item) => {
+            const active = item.id === value;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onChange(item.id)}
+                className={`inline-flex h-9 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-[8px] px-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-elit-primary @min-[580px]:@max-[740px]:gap-0.5 @min-[580px]:@max-[665px]:px-0.5 @min-[665px]:@max-[740px]:px-0.75 @min-[740px]:@max-[800px]:px-1.5 @min-[580px]:@max-[665px]:text-xs @min-[665px]:@max-[800px]:text-[12.5px] ${active
+                  ? 'bg-white text-elit-primary shadow-[0_1px_3px_rgba(20,32,51,0.08)]'
+                  : 'text-[#4B5563] hover:bg-white/70 hover:text-elit-ink'
+                }`}
+              >
+                {item.label}
+                {item.count !== undefined && (
+                  <span className={`text-[11.5px] tabular-nums ${active ? 'text-elit-primary' : 'text-[#6E7480]'}`}>
+                    {toPersianDigits(item.count)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {overflow && (
+        <button type="button" aria-label="تب‌های بعدی" className={arrow} disabled={atEnd} onClick={() => scroll(-1)}>
+          <ChevronLeft className="size-4" />
+        </button>
+      )}
     </div>
   );
 }

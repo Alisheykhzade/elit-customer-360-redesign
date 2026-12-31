@@ -47,3 +47,19 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2);
   return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`;
 }
+
+export function responseTime(minutes: number) {
+  if (minutes <= 0) return 'مهلت پاسخ گذشته است';
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${toPersianDigits(hours)} ساعت`, rest && `${toPersianDigits(rest)} دقیقه`]
+    .filter(Boolean).join(' و ');
+}
+
+// Show a shorter amount only when it preserves the exact value.
+export function overviewToman(amount: number) {
+  if (amount >= 1_000_000 && amount % 100_000 === 0) {
+    return formatToman(amount, true).replace(/ ت$/, ' تومان');
+  }
+  return formatToman(amount);
+}

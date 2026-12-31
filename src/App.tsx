@@ -1,19 +1,19 @@
-import { Fragment, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import { Sidebar } from './components/AppShell/Sidebar';
 import { TopBar } from './components/AppShell/TopBar';
-import {
-  CustomerHeader,
-  type WorkspaceTab,
-} from './components/CustomerHeader/CustomerHeader';
+import { CustomerHeader } from './components/CustomerHeader/CustomerHeader';
+import { LayoutDialog } from './components/CustomerHeader/LayoutDialog';
+import { isInteractionTab, isShortcutTab, loadLayout, saveLayout, type ShortcutTab, type WorkspaceTab } from './utils/workspaceTabs';
 import { ProfileSidebar } from './components/ProfileSidebar/ProfileSidebar';
 import { AiInsightBanner } from './components/AiInsightBanner/AiInsightBanner';
 import { ActivityTimeline } from './components/ActivityTimeline/ActivityTimeline';
 import { DealsPipeline } from './components/DealsPipeline/DealsPipeline';
+import { OverviewTab } from './components/TabViews/OverviewTab';
 import { InvoicesTab, TicketsTab, FilesTab } from './components/TabViews/SecondaryTabs';
 import { InvoiceCreateView } from './components/Invoices/InvoiceCreateView';
 import { CreationModals, type ModalType } from './components/Modals/CreationModals';
 import { CompanyPicker } from './components/Modals/CompanyPicker';
-import { COMPANY_DIRECTORY, INITIAL_CUSTOMERS, PIPELINE_STAGES, TASK_STATUSES } from './data/mockCustomers';
+import { COMPANY_DIRECTORY, INITIAL_CUSTOMERS, LIFECYCLE_STAGES, PIPELINE_STAGES, TASK_STATUSES } from './data/mockCustomers';
 import type {
   AIInsight,
   ActivityItem,
@@ -48,7 +48,16 @@ function makeSystemEvent(title: string, body?: string): ActivityItem {
 export function App() {
   const [customers, setCustomers] = useState<Record<string, CustomerRecord>>(INITIAL_CUSTOMERS);
   const [activeId, setActiveId] = useState<string>('person-movagher');
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [layout, setLayout] = useState(loadLayout);
+  const [editingLayout, setEditingLayout] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const defaultActiveTab = (currentLayout: typeof layout): WorkspaceTab | null => {
+    if (currentLayout.startWithNoTab) return null;
+    return !currentLayout.hidden.includes('overview')
+      ? 'overview'
+      : currentLayout.order.find((t) => !currentLayout.hidden.includes(t)) ?? null;
+  };
+  const [activeTab, setActiveTab] = useState<WorkspaceTab | null>(() => defaultActiveTab(layout));
   const [creatingInvoice, setCreatingInvoice] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -59,7 +68,8 @@ export function App() {
 
   // AI & Call state
   const [generatingAi, setGeneratingAi] = useState(false);
-  const [isCallActive, setIsCallActive] = useState(false);
+  const [callCustomerId, setCallCustomerId] = useState<string | null>(null);
+  const isCallActive = callCustomerId !== null;
   const [callSeconds, setCallSeconds] = useState(0);
 
   // Toast
@@ -122,7 +132,7 @@ export function App() {
   const handleSwitchCustomer = (id: string) => {
     if (!customers[id]) return;
     setActiveId(id);
-    setActiveTab('overview');
+    setActiveTab(defaultActiveTab(layout));
     setCreatingInvoice(false);
     setGeneratingAi(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -149,12 +159,17 @@ export function App() {
   };
 
   const handleStartCall = () => {
-    setIsCallActive(true);
+    if (callCustomerId) {
+      showToast(`تماس با ${customers[callCustomerId].name} در جریان است`);
+      return;
+    }
+    setCallCustomerId(activeId);
     setCallSeconds(0);
     showToast(`تماس با ${customer.name} برقرار شد`);
   };
 
   const handleEndCall = () => {
+    if (!callCustomerId) return;
     const mins = Math.floor(callSeconds / 60).toString().padStart(2, '0');
     const secs = (callSeconds % 60).toString().padStart(2, '0');
     const duration = toPersianDigits(`${mins}:${secs}`);
@@ -170,14 +185,17 @@ export function App() {
       callDirection: 'outbound',
       callOutcome: 'answered',
       callDuration: duration,
-      phoneNumber: customer.phone,
+      phoneNumber: customers[callCustomerId].phone,
     };
 
-    updateCurrentCustomer((prev) => ({
+    setCustomers(prev => ({
       ...prev,
-      activities: [newCall, ...prev.activities],
+      [callCustomerId]: {
+        ...prev[callCustomerId],
+        activities: [newCall, ...prev[callCustomerId].activities],
+      },
     }));
-    setIsCallActive(false);
+    setCallCustomerId(null);
     setCallSeconds(0);
     showToast(`تماس (${duration}) در تاریخچه ثبت شد`);
   };
@@ -403,7 +421,7 @@ export function App() {
               ...t,
               status,
               updatedAt: 'هم‌اکنون',
-              slaRemaining: isResolved ? undefined : '۴ ساعت تا SLA',
+              responseMinutes: isResolved ? undefined : 240,
             }
           : t
       ),
@@ -488,6 +506,27 @@ export function App() {
     showToast(`مسئول پرونده به ${owner} تغییر کرد`);
   };
 
+  const handleChangeLifecycle = (stageId: string) => {
+    const nextStage = LIFECYCLE_STAGES.find((s) => s.id === stageId);
+    if (!nextStage || nextStage.label === customer.statusLabel) return;
+
+    const sysEvent = makeSystemEvent(
+      'وضعیت پرونده تغییر کرد',
+      `از «${customer.statusLabel}» به «${nextStage.label}»`
+    );
+
+    updateCurrentCustomer((prev) => ({
+      ...prev,
+      statusLabel: nextStage.label,
+      statusTone: nextStage.tone,
+      fields: prev.fields.map((f) =>
+        f.key === 'status' ? { ...f, value: nextStage.label } : f
+      ),
+      activities: [sysEvent, ...prev.activities],
+    }));
+    showToast(`وضعیت پرونده به «${nextStage.label}» تغییر کرد`);
+  };
+
   const handleSaveCustomerModalEdits = (updates: Record<string, string>, owner: string) => {
     const changedLabels: string[] = [];
     for (const f of customer.fields) {
@@ -534,6 +573,27 @@ export function App() {
     }));
   };
 
+  const editLayout = () => setEditingLayout(true);
+  const createActions: Record<ShortcutTab, () => void> = {
+    task: () => openModal('task'),
+    note: () => openModal('note'),
+    deals: () => openModal('deal'),
+    invoices: () => setCreatingInvoice(true),
+    tickets: () => openModal('ticket'),
+    files: () => fileInput.current?.click(),
+  };
+
+  const contact = {
+    name: customer.name,
+    phone: customer.phone,
+    inCall: callCustomerId === activeId,
+    seconds: callSeconds,
+    onCall: callCustomerId === activeId ? handleEndCall : handleStartCall,
+    onMessage: () => openModal('sms'),
+    onConference: () => showToast('لینک اتاق کنفرانس ایجاد شد'),
+    onShowToast: showToast,
+  };
+
   return (
     <div className="min-h-screen flex bg-white text-[#142033]">
       {/* Sticky Elit 247px Navigation Sidebar */}
@@ -570,40 +630,51 @@ export function App() {
               <CustomerHeader
                 customer={customer}
                 activeTab={activeTab}
-                onTabChange={setActiveTab}
+                layout={layout}
+                onEditLayout={editLayout}
+                insight={layout.showInsight && (
+                  <AiInsightBanner
+                    key={customer.id}
+                    insight={customer.aiInsight}
+                    isGenerating={generatingAi}
+                    onGenerate={handleGenerateAi}
+                    onExecuteNextAction={handleExecuteAiAction}
+                  />
+                )}
+                onTabChange={(tab) =>
+                  setActiveTab(layout.startWithNoTab && activeTab === tab ? null : tab)
+                }
                 onOpenCompanies={() => setShowCompanies(true)}
-                isCallActive={isCallActive}
-                callSeconds={callSeconds}
-                onStartCall={handleStartCall}
-                onEndCall={handleEndCall}
-                onOpenModal={(m) => openModal(m)}
-                onOpenInvoiceCreate={() => setCreatingInvoice(true)}
-                onAddAttachment={handleAddAttachment}
-                onConference={() => showToast('لینک اتاق کنفرانس ایجاد شد')}
-                onShowToast={showToast}
+                onChangeStatus={handleChangeLifecycle}
+                contact={contact}
               />
 
-              <div className="flex-1 px-6 lg:px-8 py-5">
+              <div className="flex-1 px-6 lg:px-8 lg:max-[1320px]:px-4! pb-5">
                 <div className="w-full space-y-4">
                   {activeTab === 'overview' && (
-                    <Fragment key={customer.id}>
-                      <AiInsightBanner
-                        insight={customer.aiInsight}
-                        isGenerating={generatingAi}
-                        onGenerate={handleGenerateAi}
-                        onExecuteNextAction={handleExecuteAiAction}
-                      />
+                    <OverviewTab
+                      key={customer.id}
+                      customer={customer}
+                      hidden={layout.hidden}
+                      onNavigate={setActiveTab}
+                      onMessage={contact.onMessage}
+                      onCreateTask={createActions.task}
+                    />
+                  )}
 
-                      <ActivityTimeline
-                        activities={customer.activities}
-                        onComposeMessage={() => openModal('sms')}
-                        onChangeTaskStatus={handleChangeTaskStatus}
-                      />
-                    </Fragment>
+                  {isInteractionTab(activeTab) && (
+                    <ActivityTimeline
+                      key={`${customer.id}-${activeTab ?? 'idle'}`}
+                      activeFilter={activeTab}
+                      activities={customer.activities}
+                      onOpenModal={openModal}
+                      onChangeTaskStatus={handleChangeTaskStatus}
+                    />
                   )}
 
                   {activeTab === 'deals' && (
                     <DealsPipeline
+                      onCreate={createActions.deals}
                       deals={customer.deals}
                       onMoveStage={handleMoveDealStage}
                       onChangeStatus={handleChangeDealStatus}
@@ -612,6 +683,7 @@ export function App() {
 
                   {activeTab === 'invoices' && (
                     <InvoicesTab
+                      onCreate={createActions.invoices}
                       invoices={customer.invoices}
                       onChangeInvoiceStatus={handleChangeInvoiceStatus}
                     />
@@ -619,6 +691,7 @@ export function App() {
 
                   {activeTab === 'tickets' && (
                     <TicketsTab
+                      onCreate={createActions.tickets}
                       tickets={customer.tickets}
                       onChangeTicketStatus={handleChangeTicketStatus}
                     />
@@ -626,6 +699,7 @@ export function App() {
 
                   {activeTab === 'files' && (
                     <FilesTab
+                      onUpload={createActions.files}
                       attachments={customer.attachments}
                       onDeleteAttachment={handleDeleteAttachment}
                       onShowToast={showToast}
@@ -636,6 +710,23 @@ export function App() {
             </main>
 
             <ProfileSidebar
+              shortcuts={{
+                items: layout.order.filter(isShortcutTab).filter(id => layout.shortcuts.includes(id) && !layout.hidden.includes(id)),
+                onCreate: id => createActions[id](),
+                onTogglePin: id => {
+                  const pinned = layout.shortcuts.includes(id);
+                  const next = {
+                    ...layout,
+                    shortcuts: pinned
+                      ? layout.shortcuts.filter(item => item !== id)
+                      : [...layout.shortcuts, id],
+                  };
+                  setLayout(next);
+                  saveLayout(next);
+                },
+                onEditLayout: editLayout,
+              }}
+              contact={contact}
               customer={customer}
               onUpdateField={handleUpdateSingleField}
               onChangeOwner={handleChangeOwner}
@@ -648,6 +739,37 @@ export function App() {
           </div>
         )}
       </div>
+
+      <input
+        hidden
+        ref={fileInput}
+        type="file"
+        onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          if (file) handleAddAttachment(file);
+          event.currentTarget.value = '';
+        }}
+      />
+
+      {editingLayout && (
+        <LayoutDialog
+          layout={layout}
+          onDismiss={() => setEditingLayout(false)}
+          onApply={next => {
+            const changedStartMode = next.startWithNoTab !== layout.startWithNoTab;
+            setLayout(next);
+            if (changedStartMode && next.startWithNoTab) {
+              setActiveTab(null);
+            } else if (!next.startWithNoTab && (!activeTab || next.hidden.includes(activeTab))) {
+              setActiveTab(defaultActiveTab(next));
+            } else if (activeTab && next.hidden.includes(activeTab)) {
+              setActiveTab(defaultActiveTab(next));
+            }
+            setEditingLayout(false);
+            showToast(saveLayout(next) ? 'چیدمان صفحه ذخیره شد' : 'ذخیره در مرورگر ممکن نبود. تغییرات موقتاً اعمال شد.');
+          }}
+        />
+      )}
 
       {showCompanies && (
         <CompanyPicker
